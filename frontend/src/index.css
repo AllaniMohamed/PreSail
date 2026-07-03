@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/jetbrains-mono.regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
@@ -12,7 +20,7 @@
   --yellow:   #f5a623;
   --red:      #f25f5c;
   --orange:   #f07a3a;
-  --mono:     'IBM Plex Mono', monospace;
+  --mono:     'JetBrains Mono';
   --sans:     'Inter', sans-serif;
 }
 
@@ -75,7 +83,7 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
 .repo-name { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); margin-bottom: 6px; }
 .summary-text { font-size: 0.92rem; color: var(--text); line-height: 1.55; margin-bottom: 10px; }
 .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.meta-pill { font-size: 0.72rem; font-family: var(--mono); padding: 3px 9px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); background: var(--bg); }
+.meta-pill { font-size: 0.72rem; font-family: var(--mono); padding: 5px 9px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); background: var(--bg); }
 .meta-pill b { color: var(--text); font-weight: 600; text-transform: capitalize }
 
 /* ── Deploy risk banner ── */
@@ -132,188 +140,4 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
   .grid-2 { grid-template-columns: 1fr; }
   .input-row { flex-direction: column; }
   .score-header { flex-direction: column; align-items: flex-start; }
-}
-
-    /* =====================================================
-       PDF — native @media print (selectable text, universal)
-    ===================================================== */
-
-/* Hide the cover in normal web view */
-.pdf-cover { display: none; }
-.pdf-logo { display: none; }
-
-@media print {
-  /* ── Page setup ── */
-  @page {
-    size: A4 landscape;
-    margin: 16mm 18mm 14mm 18mm;
-  }
-
-  /* ── Reset everything to white/dark text ── */
-  *, *::before, *::after {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    color-adjust: exact !important;
-  }
-
-  html, body {
-    background: #ffffff !important;
-    color: #1f2937 !important;
-    font-family: 'Inter', sans-serif !important;
-    font-size: 13px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  /* ── Hide everything except the report ── */
-  header,
-  .input-card,
-  .pipeline,
-  .error-box,
-  #filesCard,
-  .copy-btn {
-    display: none !important;
-  }
-
-  /* ── Show the report and reset its dark styles ── */
-  .report {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 14px !important;
-    background: #ffffff !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  /* ── Show the cover ── */
-  .pdf-cover {
-    display: block !important;
-    border: none !important;
-    background: transparent !important;
-    border-bottom: 2px solid #e5e7eb !important;
-    padding: 0 0 16px 0 !important;
-    margin-bottom: 6px !important;
-    break-after: avoid !important;
-  }
-
-  .pdf-cover h2 {
-    font-size: 20px !important;
-    font-weight: 700 !important;
-    color: #111827 !important;
-    margin-bottom: 5px !important;
-  }
-
-  .pdf-cover .cover-sub {
-    font-size: 16px !important;
-    color: #6b7280 !important;
-  }
-
-  /* ── Logo ── */
-  .pdf-logo {
-    height: 70px !important;
-    width: auto !important;
-    display: block !important;
-  }
-
-  /* ── Cards ── */
-  .card {
-    background: #ffffff !important;
-    border: 1px solid #9ca3af !important;
-    border-radius: 8px !important;
-    padding: 16px 20px !important;
-    box-shadow: none !important;
-    break-inside: avoid !important;
-  }
-
-  /* ── CSS variables → literal values ── */
-  .card-title {
-    color: #6b7280 !important;
-    font-size: 10px !important;
-    letter-spacing: 0.1em !important;
-    margin-bottom: 10px !important;
-  }
-
-  .repo-name        { color: #2563eb !important; font-size: 13px !important; }
-  .summary-text     { color: #1f2937 !important; font-size: 13px !important; }
-  .risk-text        { color: #1f2937 !important; font-size: 13px !important; }
-  .fix-action       { color: #1f2937 !important; font-size: 13px !important; }
-  .issue-title      { color: #111827 !important; font-size: 13px !important; }
-  .issue-context    { color: #4b5563 !important; font-size: 12px !important; }
-
-  .breakdown-table td              { color: #1f2937 !important; font-size: 13px !important; }
-  .breakdown-table td:last-child   { color: #374151 !important; }
-  .breakdown-table tr + tr td      { border-top: 1px solid #e5e7eb !important; }
-
-  /* ── Score ring ── */
-  .ring-bg                    { stroke: #e5e7eb !important; }
-  .ring-label .score-num      { color: #111827 !important; font-size: 28px !important; }
-  .ring-label .score-unit     { color: #6b7280 !important; }
-
-  /* ── Meta pills ── */
-  .meta-pill   { background: #e5e7eb !important; border-color: #9ca3af !important; color: #374151 !important; }
-  .meta-pill b { color: #111827 !important; }
-
-  /* ── Risk banner ── */
-  .risk-banner  { background: #fff7ed !important; border: 2px solid #fb923c !important; }
-  .risk-label   { color: #c2410c !important; font-size: 10px !important; }
-
-  /* ── Score bars ── */
-  .bar-track { background: #e5e7eb !important; }
-
-  /* ── Issue rows ── */
-  .issue-list   { gap: 6px !important; }
-  .issue-row    { background: #f3f4f6 !important; border: 1px solid #9ca3af !important; padding: 8px 12px !important; break-inside: avoid !important; }
-
-  /* ── Severity badges ── */
-  .sev-badge.CRITICAL { background: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c !important; }
-  .sev-badge.HIGH     { background: #ffedd5 !important; border-color: #f97316 !important; color: #c2410c !important; }
-  .sev-badge.MEDIUM   { background: #fef9c3 !important; border-color: #eab308 !important; color: #a16207 !important; }
-
-  /* ── Fix list ── */
-  .fix-list   { gap: 6px !important; }
-  .fix-row    { break-inside: avoid !important; }
-  .fix-num    { background: #dbeafe !important; border-color: #93c5fd !important; color: #1d4ed8 !important; }
-
-  /* ── Missing config tags ── */
-  .tag.missing { background: #fee2e2 !important; border-color: #fecaca !important; color: #b91c1c !important; }
-
-  /* ── Grid ── */
-  .grid-2 {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 14px !important;
-  }
-
-  /* ── Dockerfile box ── */
-  .dockerfile-box {
-    background: #f3f4f6 !important;
-    border: 1px solid #9ca3af !important;
-    color: #1f2937 !important;
-    font-size: 11px !important;
-    max-height: none !important;
-    overflow: visible !important;
-    white-space: pre-wrap !important;
-    break-inside: avoid !important;
-  }
-
-  /* ── Page break hints ── */
-  .card.full { break-before: auto; }
-  #issueList { break-before: auto; }
-
-  /* ── Prevent the last page from being empty ── */
-  .report > .card:last-child {
-    break-after: avoid !important;
-    page-break-after: avoid !important;
-  }
-
-  /* ── Keep related content together ── */
-  .card {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-  /* ── Avoid orphan/widow lines ── */
-  body {
-    orphans: 3;
-    widows: 3;
-  }
 }

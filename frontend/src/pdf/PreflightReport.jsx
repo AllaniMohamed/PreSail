@@ -12,17 +12,17 @@ import {
   Document, Page, View, Text, Image, Link,
   StyleSheet, Font,
 } from '@react-pdf/renderer';
-import branding from './branding';
-import inter_bold from './assets/fonts/inter.28pt-bold.ttf'
-import inter_semibold from './assets/fonts/inter.28pt-semibold.ttf'
-import inter_regular from './assets/fonts/inter.regular.ttf'
+import branding from './branding.js';
+import inter_bold from '../assets/fonts/inter.28pt-bold.ttf'
+import inter_semibold from '../assets/fonts/inter.28pt-semibold.ttf'
+import inter_regular from '../assets/fonts/inter.regular.ttf'
 
 // ─── Logo ────────────────────────────────────────────────────────────────────
 // react-pdf cannot use SVG imports — convert logo_with_text.svg to PNG and
 // place it at src/assets/logo_with_text.png, then import it here.
 // Vite: `import logo from './assets/logo_with_text.png'`
 // If you only have SVG, run: npx sharp-cli input.svg -o output.png
-import logo from './assets/logo_with_text.png';
+import logo from '../assets/logo_with_text.png';
 
 // ─── Fonts ───────────────────────────────────────────────────────────────────
 // react-pdf bundles Helvetica. Register Inter for brand fidelity (optional).
