@@ -3,13 +3,8 @@ import base64
 import json
 import re
 import requests
-from flask import Flask, request, jsonify
 from urllib.parse import urlparse
-from dotenv import load_dotenv
 from json_repair import repair_json
-
-load_dotenv()
-app = Flask(__name__)
 
 # --- Config ---
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -725,68 +720,3 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
     }
 
     return validate_report(raw_report)
-
-# -- routes -------------------------------------------------------------------
-@app.route("/analyze", methods=["POST"])
-def analyze():
-    body = request.get_json(force=True)
-    repo_url = (body.get("repo_url") or "").strip()
-    if not repo_url:
-        return jsonify({"error": "repo_url is required"}), 400
-
-    try:
-        owner, repo = parse_github_url(repo_url)
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
-
-    # Step 1 -- fetch tree
-    try:
-        tree = fetch_tree(owner, repo)
-    except requests.HTTPError as e:
-        if e.response.status_code == 404:
-            return jsonify({"error": "Repository not found or is private"}), 404
-        if e.response.status_code == 403:
-            return jsonify({"error": "GitHub rate limit hit. Set GITHUB_TOKEN env var."}), 429
-        return jsonify({"error": f"GitHub API error: {e}"}), 502
-
-    if not tree:
-        return jsonify({"error": "Repository is empty"}), 400
-
-    # Step 2 -- fetch file contents & build context
-    repo_context, fetched_paths = build_context(owner, repo, tree)
-    if not repo_context.strip():
-        return jsonify({"error": "Could not read any file contents from this repo"}), 400
-
-    # Pre-scan tree for committed credential files (Python-side, before Gemma)
-    credential_files = scan_credential_files(tree)
-
-    # Step 3 -- call Gemma
-    try:
-        report = call_gemma(repo_context, credential_files=credential_files)
-    except requests.ConnectionError:
-        return jsonify({"error": "Cannot reach Gemma API. Check your internet connection."}), 503
-    except requests.HTTPError as e:
-        # Shouldn't normally reach here (gemma_post converts these to ValueError),
-        # but belt-and-suspenders in case of unexpected HTTP failures
-        return jsonify({"error": f"Gemma API HTTP error: {e}"}), 502
-    except json.JSONDecodeError as e:
-        return jsonify({"error": f"Gemma returned invalid JSON: {e}"}), 502
-    except Exception as e:
-        return jsonify({"error": f"LLM error: {e}"}), 502
-
-    report["repo"] = f"{owner}/{repo}"
-    report["files_analyzed"] = fetched_paths
-    report["total_files_in_repo"] = len(tree)
-    return jsonify(report)
-
-
-@app.after_request
-def add_cors(response):
-    # Allow the HTML page (same origin) to receive error JSON responses
-    response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
-    return response
-
-
-if __name__ == "__main__":
-    app.run(debug=True, port=5000)

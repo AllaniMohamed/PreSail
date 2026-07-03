@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { pdf } from "@react-pdf/renderer"
 import PreflightReport from "./PreflightReport.jsx";
-import branding from "./branding.js";
 import logo_with_text from './assets/logo_with_text.svg'
 
 function App() {
@@ -52,7 +51,7 @@ function App() {
 
     let data;
     try {
-      const res = await fetch('http://127.0.0.1:5000/analyze', {
+      const res = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ repo_url: url }),

@@ -1,0 +1,134 @@
+from utils import *
+from db_helper import *
+import json
+import os
+import requests
+from flask import Flask, request, jsonify, Blueprint, session
+from dotenv import load_dotenv
+
+load_dotenv()
+app = Flask(__name__)
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "")
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+api = Blueprint("api", __name__, url_prefix="/api")
+
+# -- routes -------------------------------------------------------------------
+@api.route("/login", methods=["POST"])
+def login():
+    data = request.get_json(force=True)
+    provided_key = (data.get("key") or "").strip()
+
+    if not provided_key:
+        return jsonify({"error": "Key is required"}), 400
+
+    conn = get_db_connection()
+    cur = conn.execute('SELECT 1 FROM access_keys WHERE api_key = ?', (provided_key,))
+    exists = cur.fetchone() is not None
+    conn.close()
+
+    if not exists:
+        return jsonify({"error": "Invalid key"}), 401
+
+    # You might also want to check if tries > 0 at login time
+    remaining = get_remaining_tries(provided_key)
+    if remaining is not None and remaining <= 0:
+        return jsonify({"error": "Your key has no remaining tries"}), 403
+
+    session['user_key'] = provided_key
+    return jsonify({"message": "Login successful", "remaining_tries": remaining}), 200
+
+@api.route("/logout", methods=["POST"])
+def logout():
+    session.pop('user_key', None)
+    return jsonify({"message": "Logged out"}), 200
+
+@api.route("/me", methods=["GET"])
+def me():
+    if not is_authenticated():
+        return jsonify({"error": "Not logged in"}), 401
+    key = session['user_key']
+    tries = get_remaining_tries(key)
+    return jsonify({"api_key": key, "remaining_tries": tries}), 200
+
+@api.route("/analyze", methods=["POST"])
+def analyze():
+    # ---- Authentication and usage limit ----
+    if not is_authenticated():
+        return jsonify({"error": "Unauthorized – please log in first"}), 401
+
+    user_key = session['user_key']
+    remaining = get_remaining_tries(user_key)
+
+    # If 'tries' is NULL, we treat it as unlimited (remaining = None)
+    if remaining is not None and remaining <= 0:
+        return jsonify({"error": "No remaining tries. Please contact admin."}), 403
+
+    body = request.get_json(force=True)
+    repo_url = (body.get("repo_url") or "").strip()
+    if not repo_url:
+        return jsonify({"error": "repo_url is required"}), 400
+
+    try:
+        owner, repo = parse_github_url(repo_url)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+    # Step 1 -- fetch tree
+    try:
+        tree = fetch_tree(owner, repo)
+    except requests.HTTPError as e:
+        if e.response.status_code == 404:
+            return jsonify({"error": "Repository not found or is private"}), 404
+        if e.response.status_code == 403:
+            return jsonify({"error": "GitHub rate limit hit. Set GITHUB_TOKEN env var."}), 429
+        return jsonify({"error": f"GitHub API error: {e}"}), 502
+
+    if not tree:
+        return jsonify({"error": "Repository is empty"}), 400
+
+    # Step 2 -- fetch file contents & build context
+    repo_context, fetched_paths = build_context(owner, repo, tree)
+    if not repo_context.strip():
+        return jsonify({"error": "Could not read any file contents from this repo"}), 400
+
+    # Pre-scan tree for committed credential files (Python-side, before Gemma)
+    credential_files = scan_credential_files(tree)
+
+    # Step 3 -- call Gemma
+    try:
+        report = call_gemma(repo_context, credential_files=credential_files)
+    except requests.ConnectionError:
+        return jsonify({"error": "Cannot reach Gemma API. Check your internet connection."}), 503
+    except requests.HTTPError as e:
+        # Shouldn't normally reach here (gemma_post converts these to ValueError),
+        # but belt-and-suspenders in case of unexpected HTTP failures
+        return jsonify({"error": f"Gemma API HTTP error: {e}"}), 502
+    except json.JSONDecodeError as e:
+        return jsonify({"error": f"Gemma returned invalid JSON: {e}"}), 502
+    except Exception as e:
+        return jsonify({"error": f"LLM error: {e}"}), 502
+
+    decrement_tries(user_key)
+
+    report["repo"] = f"{owner}/{repo}"
+    report["files_analyzed"] = fetched_paths
+    report["total_files_in_repo"] = len(tree)
+    return jsonify(report)
+
+@app.after_request
+def add_cors(response):
+    origin = request.headers.get('Origin')
+    if origin:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+    else:
+        response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return response
+
+app.register_blueprint(api)
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
