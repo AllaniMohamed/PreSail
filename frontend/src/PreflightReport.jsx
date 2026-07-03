@@ -89,10 +89,10 @@ const s = StyleSheet.create({
     paddingBottom: 10,
     marginBottom: 14,
   },
-  coverLogo: { height: 22, objectFit: 'contain' },
+  coverLogo: { height: 30, objectFit: 'contain' },
   coverRight: { alignItems: 'flex-end' },
-  coverSub: { fontSize: 7.5, color: C.textMut },
-  coverDate: { fontSize: 7.5, color: C.textMut, marginTop: 2 },
+  coverSub: { fontSize: 9, color: C.textMut },
+  coverDate: { fontSize: 9, color: C.textMut, marginTop: 2 },
 
   // Cards
   card: {
@@ -469,7 +469,7 @@ export default function PreflightReport({ data, meta = {} }) {
           <Text style={s.dockerBox}>{docker}</Text>
         </SectionCard>
 
-        {/* ── 8. Files analyzed ── */}
+        {/* ── 8. Files analyzed ──
         <SectionCard
           title={`Files Analyzed (${files.length} of ${d.total_files_in_repo ?? '?'})`}
           style={s.full}
@@ -479,7 +479,7 @@ export default function PreflightReport({ data, meta = {} }) {
               {files.map(f => <Text key={f} style={s.fileTag}>{f}</Text>)}
             </View>
           ) : <Text style={s.emptyState}>No files listed</Text>}
-        </SectionCard>
+        </SectionCard> */}
 
         {/* ── Footer (repeats on every page) ── */}
         <Footer date={date} />
