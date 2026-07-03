@@ -1,0 +1,325 @@
+import { useState, useEffect } from 'react'
+import { pdf } from "@react-pdf/renderer"
+import PreflightReport from "./PreflightReport.jsx";
+import branding from "./branding.js";
+import logo_with_text from './assets/logo_with_text.svg'
+
+function App() {
+  const STEPS = ['fetch','detect','bundle','analyze','report'];
+  const [reportData, setReportData] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  function setStep(name, state) {
+    const el = document.getElementById(`step-${name}`);
+    if (!el) return;
+    el.className = `pipe-step ${state !== 'idle' ? state : ''}`;
+  }
+  function resetPipeline() { STEPS.forEach(s => setStep(s, 'idle')); }
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function scoreColor(s) {
+    if (s >= 75) return 'var(--green)';
+    if (s >= 45) return 'var(--yellow)';
+    return 'var(--red)';
+  }
+
+  function barColor(v, max) {
+    const pct = v / max;
+    if (pct >= 0.75) return 'var(--green)';
+    if (pct >= 0.45) return 'var(--yellow)';
+    return 'var(--red)';
+  }
+
+  async function analyze() {
+    const url = document.getElementById('repoUrl').value.trim();
+    if (!url) return;
+
+    setIsAnalyzing(true);
+    setReportData(null);
+
+    document.getElementById('errorBox').style.display = 'none';
+    document.getElementById('pipeline').style.display = 'flex';
+    resetPipeline();
+
+    // Animate the pre-request steps while the server is working
+    setStep('fetch', 'active');
+    await delay(600);
+    setStep('fetch', 'done'); setStep('detect', 'active');
+    await delay(600);
+    setStep('detect', 'done'); setStep('bundle', 'active');
+    await delay(400);
+    setStep('bundle', 'done'); setStep('analyze', 'active');
+
+    let data;
+    try {
+      const res = await fetch('http://127.0.0.1:5000/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repo_url: url }),
+      });
+
+      // Always parse JSON — Flask returns {error:...} even on non-2xx
+      let parsed;
+      try {
+        parsed = await res.json();
+      } catch (_) {
+        throw new Error(`Server returned non-JSON response (HTTP ${res.status}). Check the Flask console for details.`);
+      }
+
+      if (!res.ok) {
+        throw new Error(parsed.error || `Server error ${res.status}`);
+      }
+
+      data = parsed;
+      setStep('analyze', 'done'); setStep('report', 'active');
+      await delay(300);
+      setStep('report', 'done');
+    } catch (err) {
+      STEPS.forEach(s => {
+        const el = document.getElementById(`step-${s}`);
+        if (el && el.classList.contains('active')) setStep(s, 'error');
+      });
+      document.getElementById('errorBox').textContent = `Error: ${err.message}`;
+      document.getElementById('errorBox').style.display = 'block';
+      setIsAnalyzing(false);
+      return;
+    }
+
+    setReportData(data);
+    setIsAnalyzing(false);
+  }
+
+  // Animate the SVG ring whenever reportData changes
+  useEffect(() => {
+    if (!reportData) return;
+    const score = reportData.deployability_score ?? 0;
+    const C = 2 * Math.PI * 46;
+    const arc = document.getElementById('ringArc');
+    if (!arc) return;
+    arc.style.strokeDasharray = C;
+    arc.style.strokeDashoffset = C * (1 - score / 100);
+    arc.style.stroke = scoreColor(score);
+  }, [reportData]);
+
+  function copyDockerfile() {
+    const content = document.getElementById('dockerRec').dataset.content || '';
+    navigator.clipboard.writeText(content).then(() => {
+      const btn = document.getElementById('copyDockerBtn');
+      btn.textContent = 'copied!';
+      setTimeout(() => { btn.textContent = 'copy'; }, 1800);
+    });
+  }
+
+  async function downloadPDF() {
+    if (!reportData) return;
+    const blob = await pdf(<PreflightReport data={reportData} />).toBlob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `preflight-${(reportData.repo ?? 'report').replace('/', '-')}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const d = reportData;
+  const score = d?.deployability_score ?? 0;
+  const maxPerCat = 20;
+  const breakdown = d?.score_breakdown || {};
+  const stack = d?.detected_stack || {};
+  const pillData = [
+    ['Language', stack.language],
+    ['Framework', stack.framework],
+    ['Database', stack.database],
+    ['Deploy target', stack.deploy_target],
+    ['Files scanned', (d?.files_analyzed || []).length || null],
+    ['Total in repo', d?.total_files_in_repo],
+  ].filter(([, val]) => val && val !== 'null' && val !== 'None');
+
+  const issueOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
+  const sortedIssues = [...(d?.issues || [])].sort((a, b) =>
+    (issueOrder[a.severity] ?? 3) - (issueOrder[b.severity] ?? 3));
+  const sortedFixes = [...(d?.top_fixes || [])].sort((a, b) => a.priority - b.priority);
+  const dockerContent = d?.dockerfile_recommendation || 'No recommendation provided.';
+
+  return (
+    <>
+      <header>
+        <div className="logo">Pre<span>flight</span></div>
+        <div className="tagline">Deployment Readiness Analyzer</div>
+      </header>
+
+      <main>
+
+        <div className="input-card">
+          <h1>Is this repo ready to deploy?</h1>
+          <p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>
+          <div className="input-row">
+            <input id="repoUrl" className="url-input" type="text" onKeyDown={(e) => e.key === 'Enter' && analyze()} placeholder="https://github.com/owner/repo" />
+            <button id="analyzeBtn" className="btn-analyze" onClick={analyze} disabled={isAnalyzing}>
+              Analyze →
+            </button>
+            {reportData && !isAnalyzing && (
+              <button className="btn-analyze" onClick={downloadPDF} style={{ background: 'var(--green)' }}>
+                ↓ Download PDF
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="pipeline" id="pipeline" style={{ display: 'none' }}>
+          <div className="pipe-step" id="step-fetch"><span className="pipe-dot"></span> FETCH</div>
+          <div className="pipe-arrow"></div>
+          <div className="pipe-step" id="step-detect"><span className="pipe-dot"></span> DETECT</div>
+          <div className="pipe-arrow"></div>
+          <div className="pipe-step" id="step-bundle"><span className="pipe-dot"></span> BUNDLE</div>
+          <div className="pipe-arrow"></div>
+          <div className="pipe-step" id="step-analyze"><span className="pipe-dot"></span> ANALYZE</div>
+          <div className="pipe-arrow"></div>
+          <div className="pipe-step" id="step-report"><span className="pipe-dot"></span> REPORT</div>
+        </div>
+
+        <div className="error-box" id="errorBox"></div>
+
+        {reportData && (
+          <div className="report" id="report" style={{ display: 'flex' }}>
+
+            <div className="pdf-cover">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <img src={logo_with_text} className="pdf-logo" alt="Preflight" />
+                <div className="cover-sub" style={{ textAlign: 'right' }}>
+                  Confidential Technical Assessment<br />
+                  <span id="coverDate"></span>
+                </div>
+              </div>
+            </div>
+
+            {/* 1. Score + metadata */}
+            <div className="card">
+              <div className="score-header">
+                <div className="ring-wrap">
+                  <svg width="110" height="110" viewBox="0 0 110 110">
+                    <circle className="ring-bg" cx="55" cy="55" r="46"/>
+                    <circle id="ringArc" className="ring-arc" cx="55" cy="55" r="46"/>
+                  </svg>
+                  <div className="ring-label">
+                    <span className="score-num">{score}</span>
+                    <span className="score-unit">/ 100</span>
+                  </div>
+                </div>
+                <div className="score-right">
+                  <div className="repo-name">{d.repo || ''}</div>
+                  <div className="summary-text">{d.summary || ''}</div>
+                  <div className="meta-pills">
+                    {pillData.map(([label, val]) => (
+                      <span key={label} className="meta-pill">{label}: <b>{val}</b></span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Deploy risk banner */}
+            <div className="risk-banner">
+              <div className="risk-icon">⚠️</div>
+              <div>
+                <div className="risk-label">Deploy Risk</div>
+                <div className="risk-text">{d.deploy_risk || 'No specific risk identified.'}</div>
+              </div>
+            </div>
+
+            <div className="grid-2">
+
+              {/* 3. Score breakdown */}
+              <div className="card">
+                <div className="card-title">Score Breakdown</div>
+                <table className="breakdown-table">
+                  <tbody>
+                    {Object.keys(breakdown).length ? (
+                      Object.entries(breakdown).map(([cat, val]) => {
+                        const pct = Math.min(100, Math.round((val / maxPerCat) * 100));
+                        return (
+                          <tr key={cat}>
+                            <td>{cat}</td>
+                            <td><div className="bar-track"><div className="bar-fill" style={{ width: `${pct}%`, background: barColor(val, maxPerCat) }}></div></div></td>
+                            <td>{val}/{maxPerCat}</td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr><td colSpan="3" className="empty-state">Not available</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* 4. Missing configs */}
+              <div className="card">
+                <div className="card-title">Missing Configs</div>
+                <div className="tag-list">
+                  {(d.missing_configs || []).length
+                    ? (d.missing_configs).map(c => <span key={c} className="tag missing">{c}</span>)
+                    : <span className="empty-state">None detected</span>}
+                </div>
+              </div>
+
+              {/* 5. Issues */}
+              <div className="card full">
+                <div className="card-title">Issues</div>
+                <div className="issue-list">
+                  {sortedIssues.length ? sortedIssues.map((issue, i) => (
+                    <div key={i} className="issue-row">
+                      <span className={`sev-badge ${issue.severity}`}>{issue.severity}</span>
+                      <div className="issue-body">
+                        <div className="issue-title">{issue.title}</div>
+                        {issue.context && <div className="issue-context">{issue.context}</div>}
+                      </div>
+                    </div>
+                  )) : <span className="empty-state">No issues detected</span>}
+                </div>
+              </div>
+
+              {/* 6. Top fixes */}
+              <div className="card full">
+                <div className="card-title">Fix These First</div>
+                <div className="fix-list">
+                  {sortedFixes.length ? sortedFixes.map(f => (
+                    <div key={f.priority} className="fix-row">
+                      <div className="fix-num">{f.priority}</div>
+                      <div className="fix-action">{f.action}</div>
+                    </div>
+                  )) : <span className="empty-state">No fixes suggested</span>}
+                </div>
+              </div>
+
+              {/* 7. Dockerfile */}
+              <div className="card full">
+                <div className="card-title">Dockerfile Recommendation</div>
+                <div className="dockerfile-wrap">
+                  <button className="copy-btn" id="copyDockerBtn" onClick={copyDockerfile}>copy</button>
+                  <div className="dockerfile-box" id="dockerRec" data-content={dockerContent}>{dockerContent}</div>
+                </div>
+              </div>
+
+              {/* 8. Files analyzed */}
+              <div className="card full" id="filesCard">
+                <div className="card-title">
+                  Files Analyzed
+                  <span style={{ fontWeight: '400', marginLeft: '8px' }}>
+                    ({(d.files_analyzed || []).length} of {d.total_files_in_repo || '?'})
+                  </span>
+                </div>
+                <div className="files-list">
+                  {(d.files_analyzed || []).map(f => <span key={f} className="file-tag">{f}</span>)}
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+      </main>
+    </>
+  )
+}
+
+export default App;

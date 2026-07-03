@@ -3,7 +3,7 @@ import base64
 import json
 import re
 import requests
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 from json_repair import repair_json
@@ -727,11 +727,6 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
     return validate_report(raw_report)
 
 # -- routes -------------------------------------------------------------------
-@app.route("/")
-def index():
-    return render_template("index.html")
-
-
 @app.route("/analyze", methods=["POST"])
 def analyze():
     body = request.get_json(force=True)
