@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react'
+import { pdf } from "@react-pdf/renderer"
+import PreflightReport from "./PreflightReport.jsx";
+import branding from "./branding.js";
 import logo_with_text from './assets/logo_with_text.svg'
 
 function App() {
@@ -107,15 +110,15 @@ function App() {
     });
   }
 
-  function downloadPDF() {
-    // Set today's date on the cover
-    const coverDate = document.getElementById('coverDate');
-    if (coverDate) {
-      coverDate.textContent = new Date().toLocaleDateString('en-GB', {
-        day: 'numeric', month: 'long', year: 'numeric'
-      });
-    }
-    window.print();
+  async function downloadPDF() {
+    if (!reportData) return;
+    const blob = await pdf(<PreflightReport data={reportData} />).toBlob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `preflight-${(reportData.repo ?? 'report').replace('/', '-')}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   const d = reportData;
