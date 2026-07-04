@@ -47,7 +47,7 @@ def get_db_connection():
 
 
 def close_db_connection(exception=None):
-    """Call this from an app.teardown_appcontext handler in index.py."""
+    """Call this from an app.teardown_appcontext handler in app.py."""
     conn = g.pop('db_conn', None)
     if conn is not None:
         conn.close()

@@ -1,13 +1,15 @@
+from jinja2 import defaults
+
 from utils import *
 from db_helper import *
 import json
 import os
 import requests
-from flask import Flask, request, jsonify, Blueprint, session
+from flask import Flask, request, jsonify, Blueprint, session, send_from_directory
 from dotenv import load_dotenv
 
 load_dotenv()
-app = Flask(__name__)
+app = Flask(__name__, static_folder='frontend/dist', static_url_path='')
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -15,6 +17,12 @@ api = Blueprint("api", __name__, url_prefix="/api")
 
 app.teardown_appcontext(close_db_connection)
 
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve(path):
+    if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory("frontend/dist", path)
+    return send_from_directory("frontend/dist", "index.html")
 # -- routes -------------------------------------------------------------------
 @api.route("/login", methods=["POST"])
 def login():
@@ -146,4 +154,4 @@ def add_cors(response):
 app.register_blueprint(api)
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=8080)
