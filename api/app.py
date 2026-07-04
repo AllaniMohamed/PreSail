@@ -13,6 +13,8 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 api = Blueprint("api", __name__, url_prefix="/api")
 
+app.teardown_appcontext(close_db_connection)
+
 # -- routes -------------------------------------------------------------------
 @api.route("/login", methods=["POST"])
 def login():
@@ -25,7 +27,6 @@ def login():
     conn = get_db_connection()
     cur = conn.execute('SELECT 1 FROM access_keys WHERE api_key = ?', (provided_key,))
     exists = cur.fetchone() is not None
-    conn.close()
 
     if not exists:
         return jsonify({"error": "Invalid key"}), 401
