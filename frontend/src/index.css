@@ -102,6 +102,11 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
 .bar-track { background: var(--border); border-radius: 3px; height: 6px; overflow: hidden; }
 .bar-fill  { height: 100%; border-radius: 3px; transition: width .6s ease; }
 
+/* ── Coverage warning ── */
+.coverage-banner { background: rgba(245,166,35,.07); border: 1px solid rgba(245,166,35,.25); border-radius: 8px; padding: 14px 18px; display: flex; gap: 12px; align-items: flex-start; }
+.coverage-label { font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); margin-bottom: 4px; }
+.coverage-text { font-size: 0.88rem; color: var(--text); line-height: 1.5; }
+
 /* ── Issues list ── */
 .issue-list { display: flex; flex-direction: column; gap: 10px; }
 .issue-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; }
@@ -133,6 +138,7 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
 /* ── Files ── */
 .files-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .file-tag { font-size: 0.73rem; font-family: var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px; color: var(--muted); }
+.file-tag.failed { border-color: rgba(242,95,92,.3); color: var(--red); background: rgba(242,95,92,.06); }
 
 .empty-state { font-size: 0.83rem; color: var(--muted); font-style: italic; }
 

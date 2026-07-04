@@ -133,6 +133,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
     ['Deploy target', stack.deploy_target],
     ['Files scanned', (d?.files_analyzed || []).length || null],
     ['Total in repo', d?.total_files_in_repo],
+    ['Coverage', d?.coverage_ratio != null ? `${Math.round(d.coverage_ratio * 100)}%` : null],
   ].filter(([, val]) => val && val !== 'null' && val !== 'None');
 
   const issueOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
@@ -209,6 +210,22 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
                 <div className="risk-text">{d.deploy_risk || 'No specific risk identified.'}</div>
               </div>
             </div>
+
+            {/* 2b. Coverage warning — only shown when scan coverage is low */}
+            {d.low_coverage_warning && (
+              <div className="coverage-banner">
+                <div className="risk-icon">📊</div>
+                <div>
+                  <div className="coverage-label">Low Coverage</div>
+                  <div className="coverage-text">
+                    Only {(d.files_analyzed || []).length} of {d.total_files_in_repo || '?'} files
+                    were analyzed ({Math.round((d.coverage_ratio || 0) * 100)}%). This often means the
+                    repo has multiple services or a structure the scan didn't fully cover, treat the
+                    detected stack and score with extra caution.
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid-2">
 
@@ -294,6 +311,20 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
                 <div className="files-list">
                   {(d.files_analyzed || []).map(f => <span key={f} className="file-tag">{f}</span>)}
                 </div>
+
+                {(d.failed_fetches || []).length > 0 && (
+                  <>
+                    <div className="card-title" style={{ marginTop: '16px' }}>
+                      Failed To Fetch
+                      <span style={{ fontWeight: '400', marginLeft: '8px' }}>
+                        ({d.failed_fetches.length})
+                      </span>
+                    </div>
+                    <div className="files-list">
+                      {d.failed_fetches.map(f => <span key={f} className="file-tag failed">{f}</span>)}
+                    </div>
+                  </>
+                )}
               </div>
 
             </div>
