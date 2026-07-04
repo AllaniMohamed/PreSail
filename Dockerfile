@@ -16,12 +16,12 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend code
-COPY app.py .
+COPY . .
 
 # Copy built frontend from previous stage
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
 # Expose Fly port
-EXPOSE 8080
+EXPOSE 9000
 
 CMD ["python", "app.py"]
