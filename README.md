@@ -24,7 +24,7 @@ export GEMMA_API_URL=http://localhost:11434/api/generate
 export GEMMA_MODEL=gemma3:4b
 
 # 5. Run
-python app.py
+python index.py
 # → http://localhost:5000
 ```
 
