@@ -30,7 +30,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
 
   async function analyze() {
     const url = document.getElementById('repoUrl').value.trim();
-    if (!url) return;
+    if (!url || url === "") return;
 
     setIsAnalyzing(true);
     setReportData(null);

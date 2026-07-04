@@ -28,6 +28,23 @@ def get_remaining_tries(key):
         return None   # Means unlimited
     return row['tries']
 
+def get_email(key):
+    """Return the email address for this key, or None if not found."""
+    conn = get_db_connection()
+    cur = conn.execute('SELECT user_email FROM access_keys WHERE api_key = ?', (key,))
+    row = cur.fetchone()
+    conn.close()
+    if row['user_email'] is None:
+        return None
+    return row['user_email']
+
+def update_email(key, new_email):
+    """Update the email address for this key, or None if not found."""
+    conn = get_db_connection()
+    conn.execute('UPDATE access_keys SET user_email = ? WHERE api_key = ?', (new_email, key,))
+    conn.commit()
+    conn.close()
+
 def decrement_tries(key):
     """Decrement tries by 1 for the given key (if not NULL)."""
     conn = get_db_connection()

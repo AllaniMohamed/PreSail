@@ -36,7 +36,8 @@ def login():
         return jsonify({"error": "Your key has no remaining tries"}), 403
 
     session['user_key'] = provided_key
-    return jsonify({"message": "Login successful", "remaining_tries": remaining}), 200
+    email = get_email(provided_key)
+    return jsonify({"message": "Login successful", "remaining_tries": remaining, "email": email}), 200
 
 @api.route("/logout", methods=["POST"])
 def logout():
@@ -49,7 +50,20 @@ def me():
         return jsonify({"error": "Not logged in"}), 401
     key = session['user_key']
     tries = get_remaining_tries(key)
-    return jsonify({"api_key": key, "remaining_tries": tries}), 200
+    email = get_email(key)
+    return jsonify({"api_key": key, "remaining_tries": tries, "email": email}), 200
+
+@api.route("/set-email", methods=["POST"])
+def set_email():
+    if not is_authenticated():
+        return jsonify({"error": "Not logged in"}), 401
+    key = session['user_key']
+    data = request.get_json(force=True)
+    new_email = data.get("email").strip()
+    if not new_email:
+        return jsonify({"error": "Email is required"}), 400
+    update_email(key, new_email)
+    return jsonify({"email": new_email}), 200
 
 @api.route("/analyze", methods=["POST"])
 def analyze():
@@ -81,7 +95,7 @@ def analyze():
         if e.response.status_code == 404:
             return jsonify({"error": "Repository not found or is private"}), 404
         if e.response.status_code == 403:
-            return jsonify({"error": "GitHub rate limit hit. Set GITHUB_TOKEN env var."}), 429
+            return jsonify({"error": "GitHub rate limit hit."}), 429
         return jsonify({"error": f"GitHub API error: {e}"}), 502
 
     if not tree:
@@ -99,15 +113,15 @@ def analyze():
     try:
         report = call_gemma(repo_context, credential_files=credential_files)
     except requests.ConnectionError:
-        return jsonify({"error": "Cannot reach Gemma API. Check your internet connection."}), 503
+        return jsonify({"error": "Check your internet connection."}), 503
     except requests.HTTPError as e:
         # Shouldn't normally reach here (gemma_post converts these to ValueError),
         # but belt-and-suspenders in case of unexpected HTTP failures
-        return jsonify({"error": f"Gemma API HTTP error: {e}"}), 502
+        return jsonify({"error": f"LLM HTTP error"}), 502
     except json.JSONDecodeError as e:
-        return jsonify({"error": f"Gemma returned invalid JSON: {e}"}), 502
+        return jsonify({"error": f"Returned invalid JSON"}), 502
     except Exception as e:
-        return jsonify({"error": f"LLM error: {e}"}), 502
+        return jsonify({"error": f"LLM error"}), 502
 
     decrement_tries(user_key)
 

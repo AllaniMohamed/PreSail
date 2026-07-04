@@ -25,6 +25,23 @@ function LoginPage({ onLogin }) {
       }
       // success – redirect to dashboard or analyze
       if(data.remaining_tries != null) onLogin?.(data.remaining_tries)
+      if(data.email == null){
+        var email = prompt("(Optional) Enter your email address for beta testing:");
+        var trimmed = email != null && email.trim() !== "";
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        while(trimmed && emailRegex.test(email.trim()) === false){
+          email = prompt("Please enter a valid email address or cancel to skip:");
+          trimmed = email != null && email.trim() !== "";
+        }
+        if(trimmed && emailRegex.test(email.trim())){
+          await fetch('/api/set-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ "email": email.trim() }),
+          });
+        }
+      }
       navigate('/analyze');
     } catch (err) {
       setError(err.message);
@@ -63,6 +80,7 @@ function LoginPage({ onLogin }) {
           <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {[
               'Paste any public GitHub repo URL to test.',
+              'You can also use our collection of dummy repos under github.com/Dummy-Backends.',
               'The analyzer reads configs, CI files, and dependency manifests, not your business logic.',
               'Each analysis costs 1 credit. Your key comes with a fixed 3 credits of successful runs.',
               'Download your report as a PDF once the audit completes.',
@@ -82,7 +100,20 @@ function LoginPage({ onLogin }) {
                 }}>
                   {i + 1}
                 </span>
-                <span style={{ fontSize: '0.83rem', color: 'var(--muted)', lineHeight: '1.5' }}>{tip}</span>
+                <span style={{ fontSize: '0.83rem', color: 'var(--muted)', lineHeight: '1.5' }}>
+                  {i != 1 && (tip)}{i == 1 && (<>
+                    {tip.split('github.com/Dummy-Backends').map((part, j) => (
+                      <span key={j}>
+                        {part}
+                        {j < 1 && (
+                          <a style={{ color: 'var(--accent)', textDecoration: 'underline' }} href="https://github.com/Dummy-Backends" target="_blank" rel="noopener noreferrer">
+                            github.com/Dummy-Backends
+                          </a>
+                        )}
+                      </span>
+                    ))}
+                  </>)}
+                </span>
               </li>
             ))}
           </ul>
