@@ -1,4 +1,4 @@
-.env
+api/.env
 frontend/node_modules
 __pycache__
 .git

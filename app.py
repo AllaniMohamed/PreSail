@@ -1,5 +1,3 @@
-from jinja2 import defaults
-
 from utils import *
 from db_helper import *
 import json
@@ -111,16 +109,19 @@ def analyze():
         return jsonify({"error": "Repository is empty"}), 400
 
     # Step 2 -- fetch file contents & build context
-    repo_context, fetched_paths = build_context(owner, repo, tree)
+    repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree)
     if not repo_context.strip():
         return jsonify({"error": "Could not read any file contents from this repo"}), 400
-
-    # Pre-scan tree for committed credential files (Python-side, before Gemma)
+    source_sampled = [p for p in fetched_paths if p.rsplit(".", 1)[-1].lower() and
+                      ("." + p.rsplit(".", 1)[-1].lower()) in SOURCE_CODE_EXTENSIONS]
+    # Pre-scan tree for committed credential/env files (Python-side, before Gemma)
     credential_files = scan_credential_files(tree)
+    env_files = scan_committed_env_files(tree)
 
     # Step 3 -- call Gemma
     try:
-        report = call_gemma(repo_context, credential_files=credential_files)
+        report = call_gemma(repo_context, tree, credential_files=credential_files, env_files=env_files)
+        report["missing_configs"] = compute_missing_configs(tree)
     except requests.ConnectionError:
         return jsonify({"error": "Check your internet connection."}), 503
     except requests.HTTPError as e:
@@ -137,6 +138,12 @@ def analyze():
     report["repo"] = f"{owner}/{repo}"
     report["files_analyzed"] = fetched_paths
     report["total_files_in_repo"] = len(tree)
+    report["failed_fetches"] = failed_paths
+    coverage = len(fetched_paths) / len(tree) if tree else 0
+    report["coverage_ratio"] = round(coverage, 3)
+    report["low_coverage_warning"] = coverage < 0.15
+    report["source_files_sampled"] = len(source_sampled)
+    report["no_source_code_sampled"] = len(source_sampled) == 0
     return jsonify(report)
 
 @app.after_request

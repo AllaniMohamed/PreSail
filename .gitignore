@@ -3,6 +3,6 @@
 __pycache__/
 venv/
 .venv/
-.env
+api/.env
 *.sqlite
 fly.toml

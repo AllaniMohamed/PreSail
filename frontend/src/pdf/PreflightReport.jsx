@@ -163,6 +163,20 @@ const s = StyleSheet.create({
   riskLabel: { fontSize: 6.5, fontWeight: 700, color: C.riskLb, letterSpacing: 0.6, marginBottom: 3 },
   riskText: { fontSize: 8.5, color: C.text, lineHeight: 1.5 },
 
+  coverageBanner: {
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: C.ylBg,
+    borderWidth: 1.5,
+    borderColor: C.ylBd,
+    borderRadius: 6,
+    padding: 10,
+    marginBottom: 10,
+    alignItems: 'flex-start',
+  },
+  coverageLabel: { fontSize: 6.5, fontWeight: 700, color: C.yellow, letterSpacing: 0.6, marginBottom: 3 },
+  coverageText: { fontSize: 8.5, color: C.text, lineHeight: 1.5 },
+
   // Grid
   grid2: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   half: { flex: 1, minWidth: '45%' },
@@ -194,6 +208,11 @@ const s = StyleSheet.create({
     backgroundColor: C.redBg,
     color: C.red,
   },
+
+  coverageBarRow:  { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  coverageBarWrap: { flex: 1, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, borderRadius: 4, height: 7, overflow: 'hidden' },
+  coverageBarFill: { height: '100%', backgroundColor: C.yellow, borderRadius: 4 },
+  coverageBarPct:  { width: 32, fontSize: 8, fontWeight: 700, color: C.yellow, textAlign: 'right', fontFamily: 'Courier' },
 
   // Issues
   issueRow: {
@@ -281,6 +300,15 @@ const s = StyleSheet.create({
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
+const CoverageBar = ({ percentage }) => (
+  <View style={s.coverageBarRow}>
+    <View style={s.coverageBarWrap}>
+      <View style={[s.coverageBarFill, { width: `${Math.min(100, Math.max(0, percentage ?? 0))}%` }]} />
+    </View>
+    <Text style={s.coverageBarPct}>{percentage ?? '?'}%</Text>
+  </View>
+);
+
 function SectionCard({ title, children, style }) {
   return (
     <View style={[s.card, style]} wrap={false}>
@@ -338,6 +366,7 @@ export default function PreflightReport({ data, meta = {} }) {
   const files       = d.files_analyzed || [];
   const docker      = d.dockerfile_recommendation || 'No recommendation provided.';
   const maxPerCat   = 20;
+  const coveragePct = d.coverage_ratio != null ? Math.round(d.coverage_ratio * 100) : null;
 
   // White-label metadata merged with defaults from branding.js
   const reportMeta = {
@@ -360,6 +389,7 @@ export default function PreflightReport({ data, meta = {} }) {
     ['Deploy target',stack.deploy_target],
     ['Files scanned',files.length || null],
     ['Total in repo',d.total_files_in_repo],
+    ['Coverage',     coveragePct != null ? `${coveragePct}%` : null],
   ].filter(([, v]) => v && v !== 'null' && v !== 'None');
 
   return (
@@ -408,6 +438,20 @@ export default function PreflightReport({ data, meta = {} }) {
             <Text style={s.riskText}>{d.deploy_risk || 'No specific risk identified.'}</Text>
           </View>
         </View>
+
+        {/* ── 2b. Coverage warning ── */}
+        {d.low_coverage_warning && (
+          <View style={s.coverageBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.coverageLabel}>LOW COVERAGE</Text>
+              <CoverageBar percentage={coveragePct} />
+              <Text style={s.coverageText}>
+                Only {files.length} of {d.total_files_in_repo ?? '?'} files were analyzed. Results may not
+                reflect the full repository, especially for multi-service architectures.
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* ── 3+4. Score breakdown + Missing configs (2-col) ── */}
         <View style={s.grid2}>
