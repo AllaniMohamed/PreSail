@@ -14,7 +14,7 @@ GEMMA_MODEL = os.environ.get("GEMMA_MODEL", "gemma-3-27b-it")
 PRIORITY_FILES = [
     "Dockerfile", "docker-compose.yml", "docker-compose.yaml", ".dockerignore",
     ".github/workflows", ".gitlab-ci.yml", "Jenkinsfile", ".circleci/config.yml",
-    "package.json", "package-lock.json", ".nvmrc", ".node-version",
+    "package.json", ".nvmrc", ".node-version",
     "requirements.txt", "Pipfile", "pyproject.toml", "setup.py", "setup.cfg",
     ".env.example", ".env.sample", "config.py", "config.js", "config.yml",
     "Procfile", "railway.json", "render.yaml", "fly.toml", "vercel.json",
@@ -24,8 +24,17 @@ PRIORITY_FILES = [
     "src/main/resources/application.yml", "README.md", "README.rst",
 ]
 
+# Existence matters for these (has_package_lock check etc.) but content never
+# does — fetching them would burn most of MAX_TOTAL_CONTEXT on dependency
+# trees with zero audit signal. Track presence without fetching content.
+EXISTENCE_ONLY_FILES = {
+    "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
+    "Gemfile.lock", "composer.lock", "poetry.lock",
+}
+
 MAX_FILE_SIZE = 30_000
-MAX_TOTAL_CONTEXT = 80_000
+SOURCE_SAMPLE_MAX_CHARS = 6_000  # source samples get tighter cap to ensure diversity per service
+MAX_TOTAL_CONTEXT = 180_000
 
 # Required keys and their expected types
 REQUIRED_KEYS = {
@@ -87,6 +96,33 @@ SERVICE_MANIFESTS = {
     "build.gradle", "build.gradle.kts", "go.mod", "Gemfile", "composer.json",
 }
 
+SOURCE_CODE_EXTENSIONS = {
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
+    ".java", ".kt", ".go", ".rb", ".php",
+}
+SOURCE_SAMPLES_PER_SERVICE = 1  # keep small; scales with service count
+
+def _assign_service_dir(path: str, service_dirs: list[str]) -> str:
+    """Map a file to its owning service dir -- the deepest matching prefix,
+    so a nested service's files don't get attributed to the root service."""
+    best = ""
+    for d in service_dirs:
+        if d and (path == d or path.startswith(d + "/")) and len(d) > len(best):
+            best = d
+    return best
+
+def _is_source_candidate(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    stem = name.rsplit(".", 1)[0].lower()
+    ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in SOURCE_CODE_EXTENSIONS:
+        return False
+    if "test" in stem or "spec" in stem or stem in ("index", "types", "constants"):
+        return False
+    if any(f"/{seg}/" in f"/{path}/" for seg in IGNORED_DIR_SEGMENTS):
+        return False
+    return True
+
 def detect_service_dirs(tree: list[dict]) -> list[str]:
     """Directories containing their own dependency manifest -- treated as
     independent services. Root-level manifest = "" (repo-root service)."""
@@ -129,7 +165,7 @@ def is_priority(path: str) -> bool:
     return False
 
 
-def fetch_file_content(owner: str, repo: str, path: str) -> str | None:
+def fetch_file_content(owner: str, repo: str, path: str, max_size: int = MAX_FILE_SIZE) -> str | None:
     url = f"https://api.github.com/repos/{owner}/{repo}/contents/{path}"
     r = requests.get(url, headers=gh_headers(), timeout=10)
     if r.status_code != 200:
@@ -138,14 +174,24 @@ def fetch_file_content(owner: str, repo: str, path: str) -> str | None:
     if data.get("encoding") == "base64":
         try:
             content = base64.b64decode(data["content"]).decode("utf-8", errors="replace")
-            return content[:MAX_FILE_SIZE]
+            return content[:max_size]
         except Exception:
             return None
     return None
 
-def select_files(tree: list[dict]) -> list[dict]:
+def select_files(tree: list[dict]) -> tuple[list[dict], set[str]]:
+    """Return (files_to_fetch, source_sample_paths)."""
     by_path = {item["path"]: item for item in tree}
     seen, guaranteed = set(), []
+    source_samples = set()
+
+    # Guarantee committed .env files reach the LLM regardless of size budget --
+    # this is a security-critical signal, it can't be allowed to depend on
+    # whether priority/rest fill happens to reach it before the context cap.
+    for path in scan_committed_env_files(tree):
+        if path in by_path and path not in seen:
+            guaranteed.append(by_path[path])
+            seen.add(path)
 
     # Guarantee each detected service contributes its manifest + Dockerfile
     # before the global priority list runs, so coverage isn't dominated by
@@ -158,23 +204,45 @@ def select_files(tree: list[dict]) -> list[dict]:
             path = item["path"]
             parent = path.rsplit("/", 1)[0] if "/" in path else ""
             if parent == d and path.split("/")[-1] in SERVICE_MANIFESTS and path not in seen:
-                guaranteed.append(item); seen.add(path)
+                guaranteed.append(item)
+                seen.add(path)
+
+    service_dirs = detect_service_dirs(tree)
+    files_by_service: dict[str, list[dict]] = {}
+    for item in tree:
+        if _is_source_candidate(item["path"]):
+            d = _assign_service_dir(item["path"], service_dirs)
+            files_by_service.setdefault(d, []).append(item)
+            source_samples.add(item["path"])
+
+    for d in service_dirs:
+        pool = sorted(files_by_service.get(d, []), key=lambda i: i.get("size", 0), reverse=True)
+        for item in pool[:SOURCE_SAMPLES_PER_SERVICE]:
+            if item["path"] not in seen:
+                guaranteed.append(item)
+                seen.add(item["path"])
 
     priority, rest = [], []
     for item in tree:
         if item["path"] in seen:
             continue
+        name = item["path"].split("/")[-1]
+        if name in EXISTENCE_ONLY_FILES:
+            continue  # noted via tree presence, never fetched for content
         (priority if is_priority(item["path"]) else rest).append(item)
 
-    return guaranteed + priority + rest
+    return guaranteed + priority + rest, source_samples
 
 def build_context(owner: str, repo: str, tree: list[dict]) -> tuple[str, list[str], list[str]]:
     repo_context = ""
     fetched_paths, failed_paths = [], []
-    for item in select_files(tree):
+    files_to_fetch, source_samples = select_files(tree)
+    for item in files_to_fetch:
         if len(repo_context) >= MAX_TOTAL_CONTEXT:
             break
-        content = fetch_file_content(owner, repo, item["path"])
+        path = item["path"]
+        max_size = SOURCE_SAMPLE_MAX_CHARS if path in source_samples else MAX_FILE_SIZE
+        content = fetch_file_content(owner, repo, path, max_size=max_size)
         if content is None:
             failed_paths.append(item["path"])
             continue
@@ -267,6 +335,22 @@ def _as_str_or_none(v):
         return None
     return s
 
+def scan_committed_env_files(tree: list[dict]) -> list[str]:
+    """
+    Deterministic pre-scan for committed .env files. Separate from
+    scan_credential_files() because '.env' matches no secret-file *naming*
+    pattern there -- it was previously only caught if the LLM happened to
+    read its raw content, which fails once a repo is big enough that the
+    context budget doesn't reach it. This makes detection non-negotiable.
+    """
+    ENV_FILENAME_RE = re.compile(r'^\.env(\..+)?$')
+    SAFE_SUFFIXES = (".example", ".sample", ".template", ".dist")
+    found = []
+    for item in tree:
+        name = item["path"].split("/")[-1]
+        if ENV_FILENAME_RE.match(name) and not name.endswith(SAFE_SUFFIXES):
+            found.append(item["path"])
+    return found
 
 def scan_credential_files(tree: list[dict]) -> list[str]:
     """
@@ -448,8 +532,26 @@ def extract_json_object(text: str) -> dict:
         f"Response start: {text[:600]!r}"
     )
 
+def compute_missing_configs(tree: list[dict]) -> list[str]:
+    """Deterministic presence check against the raw tree -- doesn't depend
+    on whether a file's content made it into the context budget."""
+    paths = {item["path"] for item in tree}
+    names = {item["path"].split("/")[-1] for item in tree}
+    has_dir_prefix = lambda p: any(x.startswith(p) for x in paths)
 
-def call_gemma(repo_context: str, tree: list[dict], credential_files: list[str] | None = None) -> dict:
+    checks = {
+        "Dockerfile":        any(n == "Dockerfile" for n in names),
+        ".dockerignore":     ".dockerignore" in names,
+        "docker-compose.yml": any(n in ("docker-compose.yml", "docker-compose.yaml") for n in names),
+        ".github/workflows": has_dir_prefix(".github/workflows/"),
+        "README.md":         any(n.lower() == "readme.md" for n in names),
+        "lockfile":          any(n in EXISTENCE_ONLY_FILES for n in names),
+        ".env.example":      any(n in (".env.example", ".env.sample") for n in names),
+    }
+    return [label for label, present in checks.items() if not present]
+
+def call_gemma(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
+                env_files: list[str] | None = None) -> dict:
     if not GEMMA_API_KEY:
         raise ValueError("GEMMA_API_KEY env var is not set")
 
@@ -606,6 +708,16 @@ def call_gemma(repo_context: str, tree: list[dict], credential_files: list[str] 
             f"This MUST appear as a CRITICAL issue and as the lead deploy_risk."
         )
 
+    env_file_note = ""
+    if env_files:
+        env_paths_str = ", ".join(env_files)
+        env_file_note = (
+            f"\n\nSECURITY ALERT — COMMITTED .ENV FILE(S) DETECTED (Python pre-scan, treat as confirmed fact):\n"
+            f"  {env_paths_str}\n"
+            f"Mark no_env_file_committed_to_repo as false. If it contains real, non-placeholder-looking "
+            f"secret values, this MUST be the lead deploy_risk, above all other issues."
+        )
+
     # ── Turn 1: free analysis ─────────────────────────────────────────────────
     analysis_prompt = f"""You are a DevOps engineer performing a production readiness audit.
 
@@ -647,7 +759,12 @@ REPOSITORY FILES:
         f"Python pre-scan confirmed these credential files in the repo: {', '.join(credential_files)}."
         if credential_files else ""
     )
-    stack_hint = f"Detected stack from your analysis: {detected_lang}.{_fw_hint}{_cred_hint}"
+    _env_hint = (
+        f" CRITICAL OVERRIDE: no_env_file_committed_to_repo MUST be false — "
+        f"Python pre-scan confirmed a committed env file: {', '.join(env_files)}."
+        if env_files else ""
+    )
+    stack_hint = f"Detected stack from your analysis: {detected_lang}.{_fw_hint}{_cred_hint}{_env_hint}"
 
     checklist_prompt = f"""{stack_hint} Answer each check as true or false.
 - true  = repo clearly satisfies this check
