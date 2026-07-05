@@ -161,4 +161,4 @@ def add_cors(response):
 app.register_blueprint(api)
 
 if __name__ == "__main__":
-    app.run(debug=True, port=9000, host="0.0.0.0")
+    app.run(debug=True, port=8080, host="0.0.0.0")
