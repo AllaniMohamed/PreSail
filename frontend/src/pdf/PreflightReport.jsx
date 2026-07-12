@@ -16,6 +16,7 @@ import branding from './branding.js';
 import inter_bold from '../assets/fonts/inter.28pt-bold.ttf'
 import inter_semibold from '../assets/fonts/inter.28pt-semibold.ttf'
 import inter_regular from '../assets/fonts/inter.regular.ttf'
+import cleanCapitalize from "../utils.js";
 
 // ─── Logo ────────────────────────────────────────────────────────────────────
 // react-pdf cannot use SVG imports — convert logo_with_text.svg to PNG and
@@ -146,6 +147,7 @@ const s = StyleSheet.create({
     color: C.textMid,
   },
   pillBold: { fontWeight: 600, color: C.text },
+  componentsLine: { fontSize: 7.5, color: C.textMut, marginTop: 4 },
 
   // Risk banner
   riskBanner: {
@@ -390,7 +392,15 @@ export default function PreflightReport({ data, meta = {} }) {
     ['Files scanned',files.length || null],
     ['Total in repo',d.total_files_in_repo],
     ['Coverage',     coveragePct != null ? `${coveragePct}%` : null],
+    ['Ignored files',d.ignored_file_count || null],
   ].filter(([, v]) => v && v !== 'null' && v !== 'None');
+
+  const components     = stack.components || {};
+  const distinctLangs   = new Set(Object.values(components));
+  const showComponents  = distinctLangs.size > 1;
+  const componentsText  = Object.entries(components)
+    .map(([dir, lang]) => `${cleanCapitalize(lang.toString())} (${dir === '' ? 'root' : dir})`)
+    .join(', ');
 
   return (
     <Document
@@ -426,6 +436,9 @@ export default function PreflightReport({ data, meta = {} }) {
                   </Text>
                 ))}
               </View>
+              {showComponents && (
+                <Text style={s.componentsLine}>Also detected: {componentsText}</Text>
+              )}
             </View>
           </View>
         </SectionCard>

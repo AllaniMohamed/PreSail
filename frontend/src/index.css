@@ -85,6 +85,7 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
 .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .meta-pill { font-size: 0.72rem; font-family: var(--mono); padding: 5px 9px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); background: var(--bg); }
 .meta-pill b { color: var(--text); font-weight: 600; text-transform: capitalize }
+.components-line { font-size: 0.78rem; color: var(--muted); font-family: "JetBrains Mono" !important; margin-top: 0.7rem }
 
 /* ── Deploy risk banner ── */
 .risk-banner { background: rgba(242,95,92,.07); border: 1px solid rgba(242,95,92,.25); border-radius: 8px; padding: 14px 18px; display: flex; gap: 12px; align-items: flex-start; }

@@ -90,7 +90,7 @@ def analyze():
 
     # Step 1 -- fetch tree
     try:
-        tree = fetch_tree(owner, repo)
+        tree_raw = fetch_tree(owner, repo)
     except requests.HTTPError as e:
         if e.response.status_code == 404:
             return jsonify({"error": "Repository not found or is private"}), 404
@@ -98,11 +98,23 @@ def analyze():
             return jsonify({"error": "GitHub rate limit hit."}), 429
         return jsonify({"error": f"GitHub API error: {e}"}), 502
 
-    if not tree:
+    if not tree_raw:
         return jsonify({"error": "Repository is empty"}), 400
 
+    # Record vendored/generated dirs as a boolean-per-name signal, then strip
+    # them entirely -- from this point on, `tree` never contains their files,
+    # so service detection, priority matching, and fetching all skip them
+    # automatically without needing individual changes.
+    vendored_dirs = detect_vendored_dirs(tree_raw)
+    tree = strip_vendored(tree_raw)
+    if not tree:
+        return jsonify({"error": "Repository has no analyzable files (only vendored dependencies)"}), 400
+
     # Step 2 -- fetch file contents & build context
-    repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree)
+    try:
+        repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree)
+    except Exception as e:
+        return jsonify({"error": f"Failed to read repository contents: {e}"}), 502
     if not repo_context.strip():
         return jsonify({"error": "Could not read any file contents from this repo"}), 400
     source_sampled = [p for p in fetched_paths if p.rsplit(".", 1)[-1].lower() and
@@ -124,19 +136,35 @@ def analyze():
     except json.JSONDecodeError as e:
         return jsonify({"error": f"Returned invalid JSON"}), 502
     except Exception as e:
-        return jsonify({"error": f"LLM error"}), 502
+        return jsonify({"error": f"LLM error: {e}"}), 502
+
+    if vendored_dirs:
+        issue = gitignore_issue(vendored_dirs)
+        if issue:
+            report["issues"].append(issue)
+        fix_text = gitignore_fix(vendored_dirs)
+        if fix_text:
+            # An unignored dependency tree undermines every other check's
+            # coverage, so it's more foundational than the LLM's ranked
+            # suggestions -- slot it in at #1 and bump the rest down.
+            for f in report["top_fixes"]:
+                f["priority"] += 1
+            report["top_fixes"].insert(0, {"priority": 1, "action": fix_text})
+            report["top_fixes"] = report["top_fixes"]
 
     decrement_tries(user_key)
 
+    analyzable_total = count_analyzable_files(tree)
     report["repo"] = f"{owner}/{repo}"
     report["files_analyzed"] = fetched_paths
-    report["total_files_in_repo"] = len(tree)
+    report["total_files_in_repo"] = analyzable_total
     report["failed_fetches"] = failed_paths
-    coverage = len(fetched_paths) / len(tree) if tree else 0
+    coverage = len(fetched_paths) / analyzable_total if analyzable_total else 0
     report["coverage_ratio"] = round(coverage, 3)
     report["low_coverage_warning"] = coverage < 0.15
     report["source_files_sampled"] = len(source_sampled)
     report["no_source_code_sampled"] = len(source_sampled) == 0
+    report["ignored_file_count"] = len(tree_raw) - len(tree)  # magnitude, no paths
     return jsonify(report)
 
 @app.after_request

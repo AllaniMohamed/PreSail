@@ -56,18 +56,62 @@ SCORE_CATEGORIES = ["Containerization", "Security", "Configuration", "Code Quali
 # -- helpers ------------------------------------------------------------------
 LANGUAGE_EXTENSIONS = {
     "python": {".py"},
-    "node":   {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"},
+    "node":   {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".ejs", ".hbs", ".pug", ".njk"},
     "java":   {".java", ".kt"},
     "go":     {".go"},
-    "ruby":   {".rb"},
+    "ruby":   {".rb", ".erb"},
     "php":    {".php"},
 }
 
 # Vendored/generated code shouldn't count toward "what language is this repo"
 IGNORED_DIR_SEGMENTS = {
-    "node_modules", "vendor", "dist", "build", ".venv", "venv",
+    "node_modules", "vendor", "dist", "build", ".venv", "venv", ".idea",
     "__pycache__", "target", ".next", "coverage",
 }
+
+def is_vendored_path(path: str) -> bool:
+    """True if path lives under a vendored/generated directory -- excluded
+    from language detection, coverage stats, and file selection alike."""
+    return any(f"/{seg}/" in f"/{path}/" for seg in IGNORED_DIR_SEGMENTS)
+
+def detect_vendored_dirs(tree: list[dict]) -> list[str]:
+    """Which known vendored/generated directory names are actually present
+    in the raw tree -- a name-level boolean signal, never a path list, and
+    computed before anything is stripped or fetched."""
+    present = set()
+    for item in tree:
+        parts = item["path"].split("/")[:-1]  # directory components only
+        present.update(seg for seg in parts if seg in IGNORED_DIR_SEGMENTS)
+    return sorted(present)
+
+def strip_vendored(tree: list[dict]) -> list[dict]:
+    """Drop every file under a vendored/generated directory before it can
+    reach service detection, priority matching, or fetching. Presence is
+    recorded via detect_vendored_dirs() -- content is never scanned."""
+    return [item for item in tree if not is_vendored_path(item["path"])]
+
+def gitignore_issue(vendored_dirs: list[str]) -> dict | None:
+    """Python-confirmed, not LLM-inferred -- we already know this for a fact."""
+    if not vendored_dirs:
+        return None
+    names  = ", ".join(vendored_dirs)
+    plural = "ies" if len(vendored_dirs) > 1 else "y"
+    return {
+        "title": "Missing or Faulty .gitignore",
+        "severity": "HIGH",
+        "context": (
+            f"Vendored/generated director{plural} ({names}) are committed to the "
+            f"repository. These should never be tracked in git — add them to "
+            f".gitignore and purge them from history (`git rm -r --cached <dir>`, "
+            f"or BFG Repo-Cleaner for large histories)."
+        ),
+    }
+
+def gitignore_fix(vendored_dirs: list[str]) -> str | None:
+    if not vendored_dirs:
+        return None
+    names = ", ".join(f"{d}/" for d in vendored_dirs)
+    return f"Add {names} to .gitignore and purge them from git history."
 
 def detect_language_from_tree(tree: list[dict]) -> str:
     """
@@ -80,7 +124,7 @@ def detect_language_from_tree(tree: list[dict]) -> str:
     weight = {lang: 0 for lang in LANGUAGE_EXTENSIONS}
     for item in tree:
         path = item["path"]
-        if any(f"/{seg}/" in f"/{path}/" for seg in IGNORED_DIR_SEGMENTS):
+        if is_vendored_path(path):
             continue
         ext = "." + path.rsplit(".", 1)[-1].lower() if "." in path else ""
         for lang, exts in LANGUAGE_EXTENSIONS.items():
@@ -90,6 +134,13 @@ def detect_language_from_tree(tree: list[dict]) -> str:
     if not any(weight.values()):
         return "other"
     return max(weight, key=weight.get)
+
+def count_analyzable_files(tree: list[dict]) -> int:
+    """Total file count excluding vendored/generated directories -- used as
+    the coverage denominator so committed node_modules/vendor/etc. don't
+    inflate 'total_files_in_repo' and produce a misleadingly low
+    coverage_ratio on repos that are already being flagged for that bloat."""
+    return sum(1 for item in tree if not is_vendored_path(item["path"]))
 
 SERVICE_MANIFESTS = {
     "package.json", "requirements.txt", "pyproject.toml", "pom.xml",
@@ -133,6 +184,19 @@ def detect_service_dirs(tree: list[dict]) -> list[str]:
             dirs.add(path.rsplit("/", 1)[0] if "/" in path else "")
     return sorted(dirs)
 
+def detect_stack_by_service(tree: list[dict]) -> dict[str, str]:
+    """Per-service dominant language, scoped to each detected service
+    directory. Lets the report surface every real component instead of
+    collapsing a polyglot repo into one global winner."""
+    result = {}
+    for d in detect_service_dirs(tree):
+        prefix = f"{d}/" if d else ""
+        scoped = tree if not d else [i for i in tree if i["path"].startswith(prefix)]
+        lang = detect_language_from_tree(scoped)
+        if lang != "other":
+            result[d or "root"] = lang
+    return result
+
 def parse_github_url(url: str) -> tuple[str, str]:
     url = url.strip().rstrip("/")
     if url.endswith(".git"):
@@ -166,18 +230,38 @@ def is_priority(path: str) -> bool:
 
 
 def fetch_file_content(owner: str, repo: str, path: str, max_size: int = MAX_FILE_SIZE) -> str | None:
-    url = f"https://api.github.com/repos/{owner}/{repo}/contents/{path}"
-    r = requests.get(url, headers=gh_headers(), timeout=10)
-    if r.status_code != 200:
-        return None
-    data = r.json()
-    if data.get("encoding") == "base64":
-        try:
-            content = base64.b64decode(data["content"]).decode("utf-8", errors="replace")
-            return content[:max_size]
-        except Exception:
+    try:
+        url = f"https://api.github.com/repos/{owner}/{repo}/contents/{path}"
+        r = requests.get(url, headers=gh_headers(), timeout=10)
+        if r.status_code != 200:
             return None
-    return None
+        data = r.json()
+        if data.get("encoding") != "base64":
+            return None
+        raw = base64.b64decode(data["content"])
+
+        # A NUL byte is the cheapest, most reliable binary signal -- real
+        # text essentially never contains one, and it catches binaries an
+        # extension list would miss (extensionless executables, keystores,
+        # .wasm, .DS_Store, etc.) without maintaining a blacklist.
+        if b"\x00" in raw:
+            return None
+
+        try:
+            content = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            # Not UTF-8, but not necessarily binary either -- Latin-1/
+            # Windows-1252 text is common and legitimate. latin-1 never
+            # raises (it maps every byte 0-255), so this preserves that
+            # content instead of discarding it outright.
+            content = raw.decode("latin-1")
+
+        return content[:max_size]
+    except Exception:
+        # A single malformed file should never take down the whole
+        # analyze() request -- this used to be able to raise unhandled
+        # from inside build_context, which sits outside app.py's try/except.
+        return None
 
 def select_files(tree: list[dict]) -> tuple[list[dict], set[str]]:
     """Return (files_to_fetch, source_sample_paths)."""
@@ -277,11 +361,13 @@ def validate_report(raw_report: dict) -> dict:
 
         elif key == "detected_stack":
             src = val if isinstance(val, dict) else {}
+            components_src = src.get("components")
             out[key] = {
                 "language": _as_str_or_none(src.get("language")),
                 "framework": _as_str_or_none(src.get("framework")),
                 "database": _as_str_or_none(src.get("database")),
                 "deploy_target": _as_str_or_none(src.get("deploy_target")),
+                "components": components_src if isinstance(components_src, dict) else {},
             }
 
         elif key == "issues":
@@ -735,6 +821,7 @@ REPOSITORY FILES:
     detected_framework_version = extract_framework_version(repo_context)
 
     detected_lang = detect_language_from_tree(tree)
+    stack_by_service = detect_stack_by_service(tree)
 
     # Build the active rubric: universal + stack-specific
     active_rubric = list(UNIVERSAL_CHECKS) + STACK_CHECKS.get(detected_lang, [])
@@ -843,10 +930,11 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
         return None if (v is None or str(v).lower() in ("null", "none", "")) else str(v)
 
     detected_stack = {
-        "language":      flat_str("stack_language")      or detected_lang or None,
-        "framework":     flat_str("stack_framework"),
-        "database":      flat_str("stack_database"),
+        "language": flat_str("stack_language") or detected_lang or None,
+        "framework": flat_str("stack_framework"),
+        "database": flat_str("stack_database"),
         "deploy_target": flat_str("stack_deploy_target"),
+        "components": stack_by_service,  # e.g. {"web": "node", "plugin": "java"}
     }
 
     # Re-assemble issues from parallel arrays

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { pdf } from "@react-pdf/renderer"
 import PreflightReport from "../pdf/PreflightReport.jsx";
+import cleanCapitalize from "../utils.js";
 
 function AnalyzePage({ onCreditsUpdate, getCredis }) {
   const STEPS = ['fetch','detect','bundle','analyze','report'];
@@ -134,7 +135,15 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
     ['Files scanned', (d?.files_analyzed || []).length || null],
     ['Total in repo', d?.total_files_in_repo],
     ['Coverage', d?.coverage_ratio != null ? `${Math.round(d.coverage_ratio * 100)}%` : null],
+    ['Ignored files', d?.ignored_file_count || null],
   ].filter(([, val]) => val && val !== 'null' && val !== 'None');
+
+  const components     = stack.components || {};
+  const distinctLangs  = new Set(Object.values(components));
+  const showComponents = distinctLangs.size > 1;
+  const componentsText = Object.entries(components)
+    .map(([dir, lang]) => `${cleanCapitalize(lang.toString())} (${dir === '' ? 'root' : dir})`)
+    .join(', ');
 
   const issueOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
   const sortedIssues = [...(d?.issues || [])].sort((a, b) =>
@@ -198,6 +207,9 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
                       <span key={label} className="meta-pill">{label}: <b>{val}</b></span>
                     ))}
                   </div>
+                  {showComponents && (
+                    <div className="components-line">Also detected: {componentsText}</div>
+                  )}
                 </div>
               </div>
             </div>
