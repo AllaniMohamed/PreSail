@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { pdf } from "@react-pdf/renderer"
 import PreflightReport from "../pdf/PreflightReport.jsx";
-import cleanCapitalize from "../utils.js";
+import Utils from "../utils.js";
 
 function AnalyzePage({ onCreditsUpdate, getCredis }) {
   const STEPS = ['fetch','detect','bundle','analyze','report'];
@@ -141,9 +141,10 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
   const components     = stack.components || {};
   const distinctLangs  = new Set(Object.values(components));
   const showComponents = distinctLangs.size > 1;
-  const componentsText = Object.entries(components)
-    .map(([dir, lang]) => `${cleanCapitalize(lang.toString())} (${dir === '' ? 'root' : dir})`)
+  let componentsInitText = Object.entries(components)
+    .map(([dir, lang]) => `${Utils.cleanCapitalize(lang.toString())} (${dir === '' ? 'root' : dir})`)
     .join(', ');
+  const componentsText = Utils.componentsBetterText(componentsInitText);
 
   const issueOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
   const sortedIssues = [...(d?.issues || [])].sort((a, b) =>
@@ -208,7 +209,16 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
                     ))}
                   </div>
                   {showComponents && (
-                    <div className="components-line">Also detected: {componentsText}</div>
+                    <div className="components-line">
+                      <div>Also detected:</div>
+                      <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
+                        {Object.entries(componentsText).map(([lang, dirs]) => (
+                          <li key={lang}>
+                            <strong>{lang}:</strong> {dirs}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
               </div>

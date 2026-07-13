@@ -9,14 +9,13 @@
 
 import React from 'react';
 import {
-  Document, Page, View, Text, Image, Link,
-  StyleSheet, Font,
+  Document, Page, View, Text, Image, StyleSheet, Font,
 } from '@react-pdf/renderer';
 import branding from './branding.js';
 import inter_bold from '../assets/fonts/inter.28pt-bold.ttf'
 import inter_semibold from '../assets/fonts/inter.28pt-semibold.ttf'
 import inter_regular from '../assets/fonts/inter.regular.ttf'
-import cleanCapitalize from "../utils.js";
+import Utils from "../utils.js";
 
 // ─── Logo ────────────────────────────────────────────────────────────────────
 // react-pdf cannot use SVG imports — convert logo_with_text.svg to PNG and
@@ -398,9 +397,10 @@ export default function PreflightReport({ data, meta = {} }) {
   const components     = stack.components || {};
   const distinctLangs   = new Set(Object.values(components));
   const showComponents  = distinctLangs.size > 1;
-  const componentsText  = Object.entries(components)
-    .map(([dir, lang]) => `${cleanCapitalize(lang.toString())} (${dir === '' ? 'root' : dir})`)
+  let componentsInitText  = Object.entries(components)
+    .map(([dir, lang]) => `${Utils.cleanCapitalize(lang.toString())} (${dir === '' ? 'root' : dir})`)
     .join(', ');
+  const componentsText = Utils.componentsBetterText(componentsInitText)
 
   return (
     <Document
@@ -437,7 +437,19 @@ export default function PreflightReport({ data, meta = {} }) {
                 ))}
               </View>
               {showComponents && (
-                <Text style={s.componentsLine}>Also detected: {componentsText}</Text>
+                <View style={s.componentsLine}>
+                  <Text>Also detected:</Text>
+                  <View style={{ marginLeft: 15, marginTop: 4 }}>
+                    {Object.entries(componentsText).map(([lang, dirs]) => (
+                      <View key={lang} style={{ flexDirection: 'row', marginBottom: 2 }}>
+                        <Text style={{ width: 80 }}>• {lang}:</Text>
+                        <Text style={{ flex: 1 }}>{dirs}</Text>
+                      </View>
+                    )
+                )
+              }
+        </View>
+      </View>
               )}
             </View>
           </View>

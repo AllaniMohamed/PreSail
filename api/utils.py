@@ -1,5 +1,6 @@
 import os
 import base64
+import itertools
 import json
 import re
 import requests
@@ -66,7 +67,7 @@ LANGUAGE_EXTENSIONS = {
 # Vendored/generated code shouldn't count toward "what language is this repo"
 IGNORED_DIR_SEGMENTS = {
     "node_modules", "vendor", "dist", "build", ".venv", "venv", ".idea",
-    "__pycache__", "target", ".next", "coverage",
+    "__pycache__", "target", ".next", "coverage", ".vscode"
 }
 
 def is_vendored_path(path: str) -> bool:
@@ -147,11 +148,40 @@ SERVICE_MANIFESTS = {
     "build.gradle", "build.gradle.kts", "go.mod", "Gemfile", "composer.json",
 }
 
+# Config-file fingerprints, same approach Vercel/Nx/Turborepo use to decide
+# what a monorepo subfolder *is* -- deterministic, no LLM guessing needed.
+FRONTEND_MARKERS = {
+    "next.config.js", "next.config.mjs", "next.config.ts",
+    "angular.json", "vite.config.js", "vite.config.ts",
+    "vue.config.js", "nuxt.config.js", "nuxt.config.ts",
+    "svelte.config.js", "index.html",
+}
+BACKEND_MARKERS = {
+    "manage.py", "wsgi.py", "asgi.py", "main.go", "Program.cs",
+}
+# Only package.json is ecosystem-ambiguous (Node can be a SPA or an API).
+# Every other manifest in SERVICE_MANIFESTS belongs to a language Preflight
+# has no frontend story for, so it's backend by default.
+AMBIGUOUS_MANIFESTS = {"package.json"}
+FRONTEND_DEPS = {"react", "react-dom", "vue", "@angular/core", "svelte", "next", "vite", "gatsby"}
+BACKEND_DEPS = {"express", "fastify", "koa", "@nestjs/core", "hapi", "restify"}
+
 SOURCE_CODE_EXTENSIONS = {
     ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
     ".java", ".kt", ".go", ".rb", ".php",
 }
 SOURCE_SAMPLES_PER_SERVICE = 1  # keep small; scales with service count
+
+# Any dir segment used by common migration tooling -- Prisma, Django,
+# Rails, Alembic, Knex, Flyway, Laravel, etc. -- regardless of language
+# or which service it lives under. Not tied to Prisma specifically.
+MIGRATION_DIR_SEGMENTS = {"migrations", "migration", "versions", "migrate"}
+MIGRATION_SAMPLE_CAP = 2  # earliest + latest per migration dir is enough signal
+# Files that ride alongside every migration history but carry zero schema
+# content -- excluded outright so they can never win the earliest/latest
+# slot away from an actual migration (alphabetically "m" > "2026...", so
+# without this a lock file silently displaces the newest real migration).
+MIGRATION_META_FILES = {"migration_lock.toml", "__init__.py"}
 
 def _assign_service_dir(path: str, service_dirs: list[str]) -> str:
     """Map a file to its owning service dir -- the deepest matching prefix,
@@ -161,6 +191,33 @@ def _assign_service_dir(path: str, service_dirs: list[str]) -> str:
         if d and (path == d or path.startswith(d + "/")) and len(d) > len(best):
             best = d
     return best
+
+def _sample_bucket(path: str, service_dirs: list[str]) -> str:
+    """Grouping key used for BOTH guaranteed sampling and round-robin fill.
+    Files inside a detected service group by that service, same as before.
+    Files outside any detected service -- ad-hoc scripts/, tools/, ops
+    helpers, or any other un-manifested directory -- group by their own
+    top-level segment instead of collapsing into one shared "" bucket.
+    These unmanaged directories are a common home for hardcoded
+    credentials and deploy scripts in any repo, not just this one, and a
+    flat catch-all let them get starved out by whichever service or
+    migration folder happened to sort first."""
+    d = _assign_service_dir(path, service_dirs)
+    if d:
+        return d
+    parts = path.split("/")
+    return f"~orphan:{parts[0]}" if len(parts) > 1 else "~orphan:root"
+
+def _migration_group_key(path: str) -> str | None:
+    """None if `path` isn't under a migration-history directory. Otherwise
+    the path up through (and including) the migration-dir segment, so
+    every migration belonging to the same history -- regardless of tool or
+    service -- groups together for capping."""
+    parts = path.split("/")
+    for i, seg in enumerate(parts[:-1]):
+        if seg.lower() in MIGRATION_DIR_SEGMENTS:
+            return "/".join(parts[: i + 1])
+    return None
 
 def _is_source_candidate(path: str) -> bool:
     name = path.rsplit("/", 1)[-1]
@@ -173,6 +230,88 @@ def _is_source_candidate(path: str) -> bool:
     if any(f"/{seg}/" in f"/{path}/" for seg in IGNORED_DIR_SEGMENTS):
         return False
     return True
+
+def _owned_files(d: str, tree: list[dict], service_dirs: list[str]) -> list[dict]:
+    """Files whose deepest-matching service dir is exactly `d`. This is the
+    key to handling nested monorepos correctly: a root service's markers
+    are checked only against files it actually owns, so a repo where the
+    backend lives at root with a `frontend/` subfolder -- or the reverse,
+    a frontend root with a `backend/` API folder -- doesn't get one
+    service's config files bleeding into the other's classification."""
+    return [item for item in tree if _assign_service_dir(item["path"], service_dirs) == d]
+
+def classify_service_role(
+    d: str,
+    tree: list[dict],
+    service_dirs: list[str],
+    manifest_content: str | None,
+) -> str:
+    """Deterministically classify a detected service dir as 'frontend',
+    'backend', or 'unknown'. Cascade, cheapest/most-certain signal first:
+    1) framework config file fingerprint (owned files only)
+    2) manifest type -- anything but package.json is unambiguous here
+    3) package.json dependency graph (only fetched when 1+2 don't resolve it)
+    4) directory name as a last-resort weak signal
+    """
+    owned = _owned_files(d, tree, service_dirs)
+    names = {item["path"].rsplit("/", 1)[-1] for item in owned}
+
+    if names & FRONTEND_MARKERS:
+        return "frontend"
+    if names & BACKEND_MARKERS:
+        return "backend"
+
+    manifest_name = next((n for n in names if n in SERVICE_MANIFESTS), None)
+    if manifest_name and manifest_name not in AMBIGUOUS_MANIFESTS:
+        return "backend"
+
+    if manifest_content:
+        try:
+            parsed = json.loads(manifest_content)
+            deps = set(parsed.get("dependencies", {})) | set(parsed.get("devDependencies", {}))
+        except (json.JSONDecodeError, TypeError, AttributeError):
+            deps = set()
+        if deps & FRONTEND_DEPS:
+            return "frontend"
+        if deps & BACKEND_DEPS:
+            return "backend"
+
+    dirname = (d.rsplit("/", 1)[-1] if d else "").lower()
+    if dirname in {"frontend", "client", "web", "ui"}:
+        return "frontend"
+    if dirname in {"backend", "server", "api"}:
+        return "backend"
+    return "unknown"
+
+def classify_all_service_roles(
+    owner: str, repo: str, tree: list[dict]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Classify every detected service dir. Only fetches content for the
+    genuinely ambiguous case (a package.json-rooted service with no marker
+    file present) -- one small GitHub API call per ambiguous service, never
+    per source file, never an LLM call. Returns (roles, manifest_cache) so
+    build_context can reuse any manifest content already fetched here
+    instead of hitting the GitHub API for it twice."""
+    service_dirs = detect_service_dirs(tree)
+    by_path = {item["path"]: item for item in tree}
+    roles: dict[str, str] = {}
+    manifest_cache: dict[str, str] = {}
+
+    for d in service_dirs:
+        owned = _owned_files(d, tree, service_dirs)
+        names = {item["path"].rsplit("/", 1)[-1] for item in owned}
+
+        manifest_content = None
+        if "package.json" in names and not (names & FRONTEND_MARKERS) and not (names & BACKEND_MARKERS):
+            manifest_path = f"{d}/package.json" if d else "package.json"
+            if manifest_path in by_path:
+                manifest_content = fetch_file_content(owner, repo, manifest_path, max_size=MAX_FILE_SIZE)
+                if manifest_content is not None:
+                    manifest_cache[manifest_path] = manifest_content
+
+        roles[d] = classify_service_role(d, tree, service_dirs, manifest_content)
+
+    return roles, manifest_cache
 
 def detect_service_dirs(tree: list[dict]) -> list[str]:
     """Directories containing their own dependency manifest -- treated as
@@ -263,8 +402,17 @@ def fetch_file_content(owner: str, repo: str, path: str, max_size: int = MAX_FIL
         # from inside build_context, which sits outside app.py's try/except.
         return None
 
-def select_files(tree: list[dict]) -> tuple[list[dict], set[str]]:
-    """Return (files_to_fetch, source_sample_paths)."""
+def select_files(
+    tree: list[dict], service_roles: dict[str, str] | None = None
+) -> tuple[list[dict], set[str]]:
+    """Return (files_to_fetch, source_sample_paths).
+
+    service_roles maps service dir -> 'frontend'/'backend'/'unknown' (see
+    classify_all_service_roles). Frontend-classified dirs still get their
+    manifest + Dockerfile guaranteed (useful stack-detection signal, cheap),
+    but never a source-code sample or a slot in the general fill -- that's
+    the budget frontend files were burning in large monorepos."""
+    service_roles = service_roles or {}
     by_path = {item["path"]: item for item in tree}
     seen, guaranteed = set(), []
     source_samples = set()
@@ -292,41 +440,91 @@ def select_files(tree: list[dict]) -> tuple[list[dict], set[str]]:
                 seen.add(path)
 
     service_dirs = detect_service_dirs(tree)
+
+    # Cap migration-history dirs to their earliest + latest file, for ANY
+    # migration tool under ANY service (or root) -- these are usually
+    # dozens of near-duplicate auto-generated files with very low
+    # incremental audit value past the first one, and were crowding out
+    # real source files and orphan scripts in large monorepos.
+    migration_groups: dict[str, list[str]] = {}
+    for item in tree:
+        if item["path"].split("/")[-1] in MIGRATION_META_FILES:
+            continue  # lock/marker files, never real schema content -- see below
+        key = _migration_group_key(item["path"])
+        if key:
+            migration_groups.setdefault(key, []).append(item["path"])
+    migration_keep = set()
+    for paths in migration_groups.values():
+        paths_sorted = sorted(paths)
+        migration_keep.update(paths_sorted[:1] + paths_sorted[-1:])
+
     files_by_service: dict[str, list[dict]] = {}
     for item in tree:
         if _is_source_candidate(item["path"]):
-            d = _assign_service_dir(item["path"], service_dirs)
-            files_by_service.setdefault(d, []).append(item)
+            bucket = _sample_bucket(item["path"], service_dirs)
+            if service_roles.get(bucket) == "frontend":
+                continue  # frontend source doesn't inform backend deployability
+            files_by_service.setdefault(bucket, []).append(item)
             source_samples.add(item["path"])
 
-    for d in service_dirs:
-        pool = sorted(files_by_service.get(d, []), key=lambda i: i.get("size", 0), reverse=True)
+    for bucket in files_by_service:
+        if service_roles.get(bucket) == "frontend":
+            continue
+        pool = sorted(files_by_service[bucket], key=lambda i: i.get("size", 0), reverse=True)
         for item in pool[:SOURCE_SAMPLES_PER_SERVICE]:
             if item["path"] not in seen:
                 guaranteed.append(item)
                 seen.add(item["path"])
 
-    priority, rest = [], []
+    priority, rest_by_bucket = [], {}
     for item in tree:
         if item["path"] in seen:
             continue
         name = item["path"].split("/")[-1]
         if name in EXISTENCE_ONLY_FILES:
             continue  # noted via tree presence, never fetched for content
-        (priority if is_priority(item["path"]) else rest).append(item)
+        if _migration_group_key(item["path"]) and item["path"] not in migration_keep:
+            continue  # capped -- keep only earliest + latest per migration dir
+        bucket = _sample_bucket(item["path"], service_dirs)
+        # Frontend noise (styles, components, assets, fixtures) never gets a
+        # general-fill slot; deploy-relevant files (Dockerfile/CI/manifest)
+        # still can via is_priority, since a frontend needs deploying too.
+        if service_roles.get(bucket) == "frontend" and not is_priority(item["path"]):
+            continue
+        if is_priority(item["path"]):
+            priority.append(item)
+        else:
+            rest_by_bucket.setdefault(bucket, []).append(item)
+
+    # Round-robin the general fill one file per bucket per pass, instead of
+    # tree order (roughly alphabetical). Otherwise whichever service or
+    # migration folder sorts first drains the whole context budget before
+    # everything else -- including un-manifested dirs like scripts/ -- gets
+    # any depth past its single guaranteed sample.
+    rest = [
+        item
+        for group in itertools.zip_longest(*rest_by_bucket.values())
+        for item in group
+        if item is not None
+    ]
 
     return guaranteed + priority + rest, source_samples
 
 def build_context(owner: str, repo: str, tree: list[dict]) -> tuple[str, list[str], list[str]]:
     repo_context = ""
     fetched_paths, failed_paths = [], []
-    files_to_fetch, source_samples = select_files(tree)
+    service_roles, manifest_cache = classify_all_service_roles(owner, repo, tree)
+    files_to_fetch, source_samples = select_files(tree, service_roles)
     for item in files_to_fetch:
         if len(repo_context) >= MAX_TOTAL_CONTEXT:
             break
         path = item["path"]
         max_size = SOURCE_SAMPLE_MAX_CHARS if path in source_samples else MAX_FILE_SIZE
-        content = fetch_file_content(owner, repo, path, max_size=max_size)
+        # Reuse content already fetched during role classification instead
+        # of hitting the GitHub API for the same manifest twice.
+        content = manifest_cache.get(path)
+        if content is None:
+            content = fetch_file_content(owner, repo, path, max_size=max_size)
         if content is None:
             failed_paths.append(item["path"])
             continue
