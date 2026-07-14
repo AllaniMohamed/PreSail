@@ -1,0 +1,102 @@
+from dotenv import load_dotenv, find_dotenv
+load_dotenv(find_dotenv())
+
+from helpers.ai import *
+from helpers.database import *
+import json
+import requests
+
+def run_analysis(repo_url, user_key):
+    """
+    Runs inside an RQ worker process (separate from the Flask app).
+
+    Returns a plain dict rather than raising, so the status-polling route
+    can reconstruct the same HTTP status codes / error bodies the old
+    synchronous /analyze used to return directly:
+
+      success -> {"ok": True, "report": {...}}
+      failure -> {"ok": False, "status_code": int, "error": str}
+    """
+    # Re-check tries at execution time too -- a burst of queued jobs could
+    # exhaust the balance between enqueue and dequeue.
+    remaining = get_remaining_tries(user_key)
+    if remaining is not None and remaining <= 0:
+        return {"ok": False, "status_code": 403, "error": "No remaining tries. Please contact admin."}
+
+    try:
+        owner, repo = parse_github_url(repo_url)
+    except ValueError as e:
+        return {"ok": False, "status_code": 400, "error": str(e)}
+
+    # Step 1 -- fetch tree
+    try:
+        tree_raw = fetch_tree(owner, repo)
+    except requests.HTTPError as e:
+        if e.response.status_code == 404:
+            return {"ok": False, "status_code": 404, "error": "Repository not found or is private"}
+        if e.response.status_code == 403:
+            return {"ok": False, "status_code": 429, "error": "GitHub rate limit hit."}
+        return {"ok": False, "status_code": 502, "error": f"GitHub API error: {e}"}
+
+    if not tree_raw:
+        return {"ok": False, "status_code": 400, "error": "Repository is empty"}
+
+    vendored_dirs = detect_vendored_dirs(tree_raw)
+    tree = strip_vendored(tree_raw)
+    if not tree:
+        return {"ok": False, "status_code": 400,
+                 "error": "Repository has no analyzable files (only vendored dependencies)"}
+
+    # Step 2 -- fetch file contents & build context
+    try:
+        repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree)
+    except Exception as e:
+        return {"ok": False, "status_code": 502, "error": f"Failed to read repository contents: {e}"}
+    if not repo_context.strip():
+        return {"ok": False, "status_code": 400, "error": "Could not read any file contents from this repo"}
+
+    source_sampled = [p for p in fetched_paths if p.rsplit(".", 1)[-1].lower() and
+                      ("." + p.rsplit(".", 1)[-1].lower()) in SOURCE_CODE_EXTENSIONS]
+    credential_files = scan_credential_files(tree)
+    env_files = scan_committed_env_files(tree)
+
+    # Step 3 -- call Gemma
+    try:
+        report = call_gemma(repo_context, tree, credential_files=credential_files, env_files=env_files)
+        report["missing_configs"] = compute_missing_configs(tree)
+    except requests.ConnectionError:
+        return {"ok": False, "status_code": 503, "error": "Check your internet connection."}
+    except requests.HTTPError:
+        return {"ok": False, "status_code": 502, "error": "LLM HTTP error"}
+    except json.JSONDecodeError:
+        return {"ok": False, "status_code": 502, "error": "Returned invalid JSON"}
+    except Exception as e:
+        return {"ok": False, "status_code": 502, "error": f"LLM error: {e}"}
+
+    if vendored_dirs:
+        issue = gitignore_issue(vendored_dirs)
+        if issue:
+            report["issues"].append(issue)
+        fix_text = gitignore_fix(vendored_dirs)
+        if fix_text:
+            for f in report["top_fixes"]:
+                f["priority"] += 1
+            report["top_fixes"].insert(0, {"priority": 1, "action": fix_text})
+
+    # Only charge a credit once analysis actually completes -- a job that
+    # errored out anywhere above returns before this line, so it's free.
+    decrement_tries(user_key)
+
+    analyzable_total = count_analyzable_files(tree)
+    report["repo"] = f"{owner}/{repo}"
+    report["files_analyzed"] = fetched_paths
+    report["total_files_in_repo"] = analyzable_total
+    report["failed_fetches"] = failed_paths
+    coverage = len(fetched_paths) / analyzable_total if analyzable_total else 0
+    report["coverage_ratio"] = round(coverage, 3)
+    report["low_coverage_warning"] = coverage < 0.15
+    report["source_files_sampled"] = len(source_sampled)
+    report["no_source_code_sampled"] = len(source_sampled) == 0
+    report["ignored_file_count"] = len(tree_raw) - len(tree)  # magnitude, no paths
+
+    return {"ok": True, "report": report}

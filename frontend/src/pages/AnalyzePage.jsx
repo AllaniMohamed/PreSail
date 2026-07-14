@@ -29,6 +29,57 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
     return 'var(--red)';
   }
 
+  const POLL_INTERVAL_MS = 5000;
+
+  function failStep(message) {
+    STEPS.forEach(s => {
+      const el = document.getElementById(`step-${s}`);
+      if (el && el.classList.contains('active')) setStep(s, 'error');
+    });
+    document.getElementById('errorBox').textContent = `Error: ${message}`;
+    document.getElementById('errorBox').style.display = 'block';
+    setIsAnalyzing(false);
+  }
+
+  // Polls /api/analyze/status/<job_id> every 5s. 202 means still queued/running
+  // and keeps polling; 200 means the job finished with a valid report; any
+  // other status means the job finished with an error (or the request itself failed).
+  async function pollJobStatus(jobId) {
+    let parsed;
+    try {
+      const res = await fetch(`/api/analyze/status/${jobId}`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      try {
+        parsed = await res.json();
+      } catch (_) {
+        throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
+      }
+
+      if (res.status === 202) {
+        setTimeout(() => pollJobStatus(jobId), POLL_INTERVAL_MS);
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(parsed.error || `Server error ${res.status}`);
+      }
+
+      // res.ok and status 200 -> parsed is the finished report
+      setStep('analyze', 'done'); setStep('report', 'active');
+      await delay(300);
+      setStep('report', 'done');
+
+      setReportData(parsed);
+      setIsAnalyzing(false);
+      if (getCredis() != null) onCreditsUpdate?.(getCredis() - 1);
+    } catch (err) {
+      failStep(err.message);
+    }
+  }
+
   async function analyze() {
     const url = document.getElementById('repoUrl').value.trim();
     if (!url || url === "") return;
@@ -40,7 +91,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
     document.getElementById('pipeline').style.display = 'flex';
     resetPipeline();
 
-    // Animate the pre-request steps while the server is working
+    // Animate the pre-request steps while the job gets queued
     setStep('fetch', 'active');
     await delay(600);
     setStep('fetch', 'done'); setStep('detect', 'active');
@@ -49,7 +100,6 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
     await delay(400);
     setStep('bundle', 'done'); setStep('analyze', 'active');
 
-    let data;
     try {
       const res = await fetch('/api/analyze', {
         method: 'POST',
@@ -58,36 +108,22 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
         body: JSON.stringify({ repo_url: url }),
       });
 
-      // Always parse JSON — Flask returns {error:...} even on non-2xx
       let parsed;
       try {
         parsed = await res.json();
       } catch (_) {
-        throw new Error(`Server returned non-JSON response (HTTP ${res.status}). Check the Flask console for details.`);
+        throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
       }
 
       if (!res.ok) {
         throw new Error(parsed.error || `Server error ${res.status}`);
       }
 
-      data = parsed;
-      setStep('analyze', 'done'); setStep('report', 'active');
-      await delay(300);
-      setStep('report', 'done');
+      // parsed = { job_id, status: "queued" }
+      pollJobStatus(parsed.job_id);
     } catch (err) {
-      STEPS.forEach(s => {
-        const el = document.getElementById(`step-${s}`);
-        if (el && el.classList.contains('active')) setStep(s, 'error');
-      });
-      document.getElementById('errorBox').textContent = `Error: ${err.message}`;
-      document.getElementById('errorBox').style.display = 'block';
-      setIsAnalyzing(false);
-      return;
+      failStep(err.message);
     }
-
-    setReportData(data);
-    setIsAnalyzing(false);
-    if (getCredis() != null) onCreditsUpdate?.(getCredis() - 1)
   }
 
   // Animate the SVG ring whenever reportData changes
