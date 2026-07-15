@@ -9,8 +9,8 @@ from json_repair import repair_json
 
 # --- Config ---
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
-GEMMA_API_KEY = os.environ.get("GEMMA_API_KEY", "")
-GEMMA_MODEL = os.environ.get("GEMMA_MODEL", "gemma-3-27b-it")
+MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "")
+MISTRAL_MODEL = os.environ.get("MISTRAL_MODEL", "codestral-2508")
 
 PRIORITY_FILES = [
     "Dockerfile", "docker-compose.yml", "docker-compose.yaml", ".dockerignore",
@@ -35,7 +35,7 @@ EXISTENCE_ONLY_FILES = {
 
 MAX_FILE_SIZE = 30_000
 SOURCE_SAMPLE_MAX_CHARS = 6_000  # source samples get tighter cap to ensure diversity per service
-MAX_TOTAL_CONTEXT = 180_000
+MAX_TOTAL_CONTEXT = 300_000
 
 # Required keys and their expected types
 REQUIRED_KEYS = {
@@ -834,15 +834,12 @@ def compute_missing_configs(tree: list[dict]) -> list[str]:
     }
     return [label for label, present in checks.items() if not present]
 
-def call_gemma(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
+def call_mistral(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
                 env_files: list[str] | None = None) -> dict:
-    if not GEMMA_API_KEY:
-        raise ValueError("GEMMA_API_KEY env var is not set")
+    if not MISTRAL_API_KEY:
+        raise ValueError("MISTRAL_API_KEY env var is not set")
 
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMMA_MODEL}:generateContent?key={GEMMA_API_KEY}"
-    )
+    url = "https://api.mistral.ai/v1/chat/completions"
 
     # ── Rubric definitions ────────────────────────────────────────────────────
     # Universal checks apply to every repo regardless of stack
@@ -935,48 +932,60 @@ def call_gemma(repo_context: str, tree: list[dict], credential_files: list[str] 
 
     CATEGORIES = ["Containerization", "Security", "CI/CD", "Configuration", "Code Quality"]
 
-    def gemma_post(contents: list, *, temperature: float = 0.2,
+    def mistral_post(contents: list, *, temperature: float = 0.2,
                    max_tokens: int = 2048) -> str:
+        _ROLE_MAP = {"user": "user", "model": "assistant"}
+        messages = [{
+            "role": "system",
+            "content": "You are an expert DevOps engineer specialising in "
+                       "production deployment readiness.",
+        }]
+        for i, turn in enumerate(contents):
+            role = _ROLE_MAP.get(turn["role"], turn["role"])
+            text = "".join(p.get("text", "") for p in turn.get("parts", []))
+            msg = {"role": role, "content": text}
+            # Trailing assistant turn (the "{" priming trick) -> Mistral's
+            # prefix continuation. Response will NOT re-include this text,
+            # matching the old Gemini behaviour the caller already expects.
+            if role == "assistant" and i == len(contents) - 1:
+                msg["prefix"] = True
+            messages.append(msg)
+
         payload = {
-            "systemInstruction": {
-                "parts": [{"text": "You are an expert DevOps engineer "
-                                   "specialising in production deployment readiness."}]
-            },
-            "contents": contents,
-            "generationConfig": {
-                "temperature": temperature,
-                "maxOutputTokens": max_tokens,
-                "seed": 42,
-            },
+            "model": MISTRAL_MODEL,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
         }
-        r = requests.post(url, json=payload, timeout=120)
+        headers = {
+            "Authorization": f"Bearer {MISTRAL_API_KEY}",
+            "Content-Type": "application/json",
+        }
+        r = requests.post(url, json=payload, headers=headers, timeout=360)
         if r.status_code == 401:
-            raise ValueError("Invalid GEMMA_API_KEY -- check your Google AI Studio key")
+            raise ValueError("Invalid MISTRAL_API_KEY -- check your La Plateforme key")
         if r.status_code == 429:
-            raise ValueError("Gemma API quota exceeded -- wait or upgrade your plan")
+            raise ValueError("Mistral API rate limit / quota exceeded -- wait or upgrade your plan")
         if not r.ok:
             try:
                 err_body = r.json()
-                err_msg  = err_body.get("error", {}).get("message", r.text[:300])
+                err_msg = err_body.get("message") or err_body.get("error", {}).get("message", r.text[:300])
             except Exception:
-                err_msg  = r.text[:300]
+                err_msg = r.text[:300]
             raise ValueError(
-                f"Gemma API error {r.status_code}: {err_msg}. "
-                f"Check that model '{GEMMA_MODEL}' is available in your region/plan."
+                f"Mistral API error {r.status_code}: {err_msg}. "
+                f"Check that model '{MISTRAL_MODEL}' is available for your account."
             )
         data = r.json()
-        if "promptFeedback" in data and data["promptFeedback"].get("blockReason"):
-            raise ValueError(f"Prompt blocked: {data['promptFeedback']}")
-        candidates = data.get("candidates")
-        if not candidates:
-            raise ValueError(f"No candidates returned: {data}")
-        finish_reason = candidates[0].get("finishReason")
-        if finish_reason not in ("STOP", "MAX_TOKENS"):
+        choices = data.get("choices")
+        if not choices:
+            raise ValueError(f"No choices returned: {data}")
+        finish_reason = choices[0].get("finish_reason")
+        if finish_reason not in ("stop", "length"):
             raise ValueError(f"Generation stopped early ({finish_reason}): {data}")
         try:
-            parts = candidates[0]["content"]["parts"]
-            return "".join(p.get("text", "") for p in parts)
-        except (KeyError, IndexError) as e:
+            return choices[0]["message"]["content"] or ""
+        except (KeyError, TypeError) as e:
             raise ValueError(f"Malformed response: {e} -- {data}") from e
 
     # ── Pre-scan findings (Python-side, injected as ground truth) ────────────
@@ -1010,7 +1019,7 @@ Analyse the repository files below. Identify: language, framework, database, dep
 REPOSITORY FILES:
 {repo_context}"""
 
-    analysis_text = gemma_post([
+    analysis_text = mistral_post([
         {"role": "user", "parts": [{"text": analysis_prompt}]}
     ])
 
@@ -1086,16 +1095,12 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
   "dockerfile_recommendation": "<full Dockerfile using \\n for newlines. RULES: (1) If the repo contains a .env file, the FIRST comment line must be: # IMPORTANT: create a .dockerignore that excludes .env before building this image. (2) Never use COPY . . without a preceding .dockerignore warning comment when a .env exists. (3) For Node.js: use CMD [\"node\", \"--max-old-space-size=512\", \"app.js\"] not bare CMD [\"node\", \"app.js\"] — or recommend PM2 if the repo has no process manager. (4) For multi-service repos (e.g. Node + Flask), note that a docker-compose.yml is required. (5) Always use a non-root USER. (6) Prefer multi-stage builds for compiled languages.>"
 }}"""
 
-    raw = gemma_post(
-        [
-            {"role": "user",  "parts": [{"text": analysis_prompt}]},
-            {"role": "model", "parts": [{"text": analysis_text}]},
-            {"role": "user",  "parts": [{"text": checklist_prompt}]},
-            {"role": "model", "parts": [{"text": "{"}]},
-        ],
-        temperature=0.0,
-        max_tokens=3072,
-    )
+    raw = mistral_post([
+        {"role": "user", "parts": [{"text": analysis_prompt}]},
+        {"role": "model", "parts": [{"text": analysis_text}]},
+        {"role": "user", "parts": [{"text": checklist_prompt}]},
+        {"role": "model", "parts": [{"text": "{"}]},
+    ], temperature=0.0, max_tokens=3072)
 
     if not raw or not raw.strip():
         raise ValueError("Gemma returned empty response on checklist turn.")
