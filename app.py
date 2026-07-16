@@ -16,6 +16,7 @@ app = Flask(__name__, static_folder="frontend/dist", static_url_path="")
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.teardown_appcontext(close_db_connection)
 
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
