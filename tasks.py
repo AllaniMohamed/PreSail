@@ -62,7 +62,7 @@ def run_analysis(repo_url, user_key):
 
     # Step 3 -- call Gemma
     try:
-        report = call_mistral(repo_context, tree, credential_files=credential_files, env_files=env_files)
+        report = call_llm(repo_context, tree, credential_files=credential_files, env_files=env_files)
         report["missing_configs"] = compute_missing_configs(tree)
     except requests.ConnectionError:
         return {"ok": False, "status_code": 503, "error": "Check your internet connection."}
