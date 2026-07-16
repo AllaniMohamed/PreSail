@@ -8,14 +8,21 @@ import redis
 from rq import Queue
 from rq.job import Job
 from rq.exceptions import NoSuchJobError
-from flask import Flask, request, jsonify, Blueprint, session
+from flask import Flask, request, jsonify, Blueprint, session, send_from_directory
 
 from tasks import run_analysis
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="frontend/dist", static_url_path="")
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve(path):
+    if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory("frontend/dist", path)
+    return send_from_directory("frontend/dist", "index.html")
 api = Blueprint("api", __name__, url_prefix="/api")
 
 # -- job queue ------------------------------------------------------------
@@ -153,4 +160,4 @@ def add_cors(response):
 app.register_blueprint(api)
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=8080, host="0.0.0.0")
