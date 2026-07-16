@@ -9,8 +9,15 @@ from json_repair import repair_json
 
 # --- Config ---
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
-MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "")
-MISTRAL_MODEL = os.environ.get("MISTRAL_MODEL", "codestral-2508")
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OPENROUTER_MODELS = [
+    m.strip() for m in os.environ.get(
+        "OPENROUTER_MODELS",
+        # Placeholder defaults -- verify these are still live at
+        # openrouter.ai/models (filter price = 0) before deploying.
+        "nvidia/nemotron-3-nano-30b-a3b:free,google/gemma-4-31b-it:free"
+    ).split(",") if m.strip()
+]
 
 PRIORITY_FILES = [
     "Dockerfile", "docker-compose.yml", "docker-compose.yaml", ".dockerignore",
@@ -35,7 +42,7 @@ EXISTENCE_ONLY_FILES = {
 
 MAX_FILE_SIZE = 30_000
 SOURCE_SAMPLE_MAX_CHARS = 6_000  # source samples get tighter cap to ensure diversity per service
-MAX_TOTAL_CONTEXT = 300_000
+MAX_TOTAL_CONTEXT = 225_000
 
 # Required keys and their expected types
 REQUIRED_KEYS = {
@@ -834,12 +841,10 @@ def compute_missing_configs(tree: list[dict]) -> list[str]:
     }
     return [label for label, present in checks.items() if not present]
 
-def call_mistral(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
+def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
                 env_files: list[str] | None = None) -> dict:
-    if not MISTRAL_API_KEY:
-        raise ValueError("MISTRAL_API_KEY env var is not set")
-
-    url = "https://api.mistral.ai/v1/chat/completions"
+    if not OPENROUTER_API_KEY:
+        raise ValueError("OPENROUTER_API_KEY env var is not set")
 
     # ── Rubric definitions ────────────────────────────────────────────────────
     # Universal checks apply to every repo regardless of stack
@@ -932,61 +937,86 @@ def call_mistral(repo_context: str, tree: list[dict], credential_files: list[str
 
     CATEGORIES = ["Containerization", "Security", "CI/CD", "Configuration", "Code Quality"]
 
-    def mistral_post(contents: list, *, temperature: float = 0.2,
-                   max_tokens: int = 2048) -> str:
+    def openrouter_post(contents: list, *, temperature: float = 0.2,
+                        max_tokens: int = 2048) -> str:
+        if not OPENROUTER_API_KEY:
+            raise ValueError("OPENROUTER_API_KEY env var is not set")
+
+        url = "https://openrouter.ai/api/v1/chat/completions"
         _ROLE_MAP = {"user": "user", "model": "assistant"}
         messages = [{
             "role": "system",
             "content": "You are an expert DevOps engineer specialising in "
                        "production deployment readiness.",
         }]
-        for i, turn in enumerate(contents):
+        for turn in contents:
             role = _ROLE_MAP.get(turn["role"], turn["role"])
             text = "".join(p.get("text", "") for p in turn.get("parts", []))
-            msg = {"role": role, "content": text}
-            # Trailing assistant turn (the "{" priming trick) -> Mistral's
-            # prefix continuation. Response will NOT re-include this text,
-            # matching the old Gemini behaviour the caller already expects.
-            if role == "assistant" and i == len(contents) - 1:
-                msg["prefix"] = True
-            messages.append(msg)
+            # Mistral's "prefix": True continuation trick isn't a standard
+            # OpenAI-compatible field -- not every OpenRouter-routed model
+            # supports it. Skip empty synthetic priming turns; the checklist
+            # prompt already instructs "start with {ā€¦end with }", and the
+            # caller (tasks.py/ai.py) already prepends "{" if it's missing.
+            if role == "assistant" and not text.strip():
+                continue
+            messages.append({"role": role, "content": text})
 
-        payload = {
-            "model": MISTRAL_MODEL,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
         headers = {
-            "Authorization": f"Bearer {MISTRAL_API_KEY}",
+            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
             "Content-Type": "application/json",
+            # Optional but recommended by OpenRouter for attribution/rankings.
+            "HTTP-Referer": "https://preflight.dev",
+            "X-Title": "Preflight",
         }
-        r = requests.post(url, json=payload, headers=headers, timeout=360)
-        if r.status_code == 401:
-            raise ValueError("Invalid MISTRAL_API_KEY -- check your La Plateforme key")
-        if r.status_code == 429:
-            raise ValueError("Mistral API rate limit / quota exceeded -- wait or upgrade your plan")
-        if not r.ok:
+
+        last_error = None
+        for model_id in OPENROUTER_MODELS:
+            payload = {
+                "model": model_id,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
             try:
-                err_body = r.json()
-                err_msg = err_body.get("message") or err_body.get("error", {}).get("message", r.text[:300])
-            except Exception:
-                err_msg = r.text[:300]
-            raise ValueError(
-                f"Mistral API error {r.status_code}: {err_msg}. "
-                f"Check that model '{MISTRAL_MODEL}' is available for your account."
-            )
-        data = r.json()
-        choices = data.get("choices")
-        if not choices:
-            raise ValueError(f"No choices returned: {data}")
-        finish_reason = choices[0].get("finish_reason")
-        if finish_reason not in ("stop", "length"):
-            raise ValueError(f"Generation stopped early ({finish_reason}): {data}")
-        try:
-            return choices[0]["message"]["content"] or ""
-        except (KeyError, TypeError) as e:
-            raise ValueError(f"Malformed response: {e} -- {data}") from e
+                r = requests.post(url, json=payload, headers=headers, timeout=360)
+            except requests.RequestException as e:
+                last_error = e
+                continue  # network-level hiccup on this provider -- try next
+
+            if r.status_code == 401:
+                raise ValueError("Invalid OPENROUTER_API_KEY")
+            if r.status_code == 429:
+                last_error = ValueError(f"{model_id} rate-limited (429)")
+                continue  # exactly what the round robin is for
+            if r.status_code >= 500:
+                last_error = ValueError(f"{model_id} server error ({r.status_code})")
+                continue
+            if not r.ok:
+                try:
+                    err_body = r.json()
+                    err_msg = err_body.get("error", {}).get("message", r.text[:300])
+                except Exception:
+                    err_msg = r.text[:300]
+                last_error = ValueError(f"{model_id} error {r.status_code}: {err_msg}")
+                continue
+
+            data = r.json()
+            choices = data.get("choices")
+            if not choices:
+                last_error = ValueError(f"{model_id} returned no choices: {data}")
+                continue
+            finish_reason = choices[0].get("finish_reason")
+            if finish_reason not in ("stop", "length"):
+                last_error = ValueError(f"{model_id} stopped early ({finish_reason})")
+                continue
+            content = choices[0].get("message", {}).get("content")
+            if not content:
+                last_error = ValueError(f"{model_id} returned empty content")
+                continue
+
+            return content  # success -- stop rotating, don't touch the rest of the list
+
+        raise ValueError(f"All OpenRouter models failed. Last error: {last_error}")
 
     # ── Pre-scan findings (Python-side, injected as ground truth) ────────────
     cred_file_note = ""
@@ -1019,7 +1049,7 @@ Analyse the repository files below. Identify: language, framework, database, dep
 REPOSITORY FILES:
 {repo_context}"""
 
-    analysis_text = mistral_post([
+    analysis_text = openrouter_post([
         {"role": "user", "parts": [{"text": analysis_prompt}]}
     ])
 
@@ -1095,7 +1125,7 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
   "dockerfile_recommendation": "<full Dockerfile using \\n for newlines. RULES: (1) If the repo contains a .env file, the FIRST comment line must be: # IMPORTANT: create a .dockerignore that excludes .env before building this image. (2) Never use COPY . . without a preceding .dockerignore warning comment when a .env exists. (3) For Node.js: use CMD [\"node\", \"--max-old-space-size=512\", \"app.js\"] not bare CMD [\"node\", \"app.js\"] — or recommend PM2 if the repo has no process manager. (4) For multi-service repos (e.g. Node + Flask), note that a docker-compose.yml is required. (5) Always use a non-root USER. (6) Prefer multi-stage builds for compiled languages.>"
 }}"""
 
-    raw = mistral_post([
+    raw = openrouter_post([
         {"role": "user", "parts": [{"text": analysis_prompt}]},
         {"role": "model", "parts": [{"text": analysis_text}]},
         {"role": "user", "parts": [{"text": checklist_prompt}]},
