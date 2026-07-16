@@ -2,7 +2,7 @@ flask>=3.0
 requests>=2.31
 python-dotenv
 json-repair
-redis==5.0.4
+redis>=5.2.0,<6.0
 rq==1.16.2
 booktype
 libsql
