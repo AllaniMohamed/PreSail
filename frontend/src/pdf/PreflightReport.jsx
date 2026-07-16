@@ -145,7 +145,7 @@ const s = StyleSheet.create({
     backgroundColor: C.light,
     color: C.textMid,
   },
-  pillBold: { fontWeight: 600, color: C.text },
+  pillBold: { fontWeight: 600, color: C.text, textTransform: "capitalize", },
   componentsLine: { fontSize: 7.5, color: C.textMut, marginTop: 4 },
 
   // Risk banner
@@ -310,9 +310,9 @@ const CoverageBar = ({ percentage }) => (
   </View>
 );
 
-function SectionCard({ title, children, style }) {
+function SectionCard({ title, children, style, wrap = true }) {
   return (
-    <View style={[s.card, style]} wrap={false}>
+    <View style={[s.card, style]} wrap={wrap}>
       {title && <Text style={s.cardTitle}>{title}</Text>}
       {children}
     </View>
@@ -423,7 +423,7 @@ export default function PreflightReport({ data, meta = {} }) {
         </View>
 
         {/* ── 1. Score + metadata ── */}
-        <SectionCard>
+        <SectionCard wrap={false}>
           <View style={s.scoreRow}>
             <ScoreRing score={score} />
             <View style={s.scoreRight}>
@@ -442,7 +442,7 @@ export default function PreflightReport({ data, meta = {} }) {
                   <View style={{ marginLeft: 15, marginTop: 4 }}>
                     {Object.entries(componentsText).map(([lang, dirs]) => (
                       <View key={lang} style={{ flexDirection: 'row', marginBottom: 2 }}>
-                        <Text style={{ width: 80 }}>• {lang}:</Text>
+                        <Text style={{ width: 40 }}>• {lang}:</Text>
                         <Text style={{ flex: 1 }}>{dirs}</Text>
                       </View>
                     )
@@ -481,7 +481,7 @@ export default function PreflightReport({ data, meta = {} }) {
         {/* ── 3+4. Score breakdown + Missing configs (2-col) ── */}
         <View style={s.grid2}>
 
-          <SectionCard title="Score Breakdown" style={s.half}>
+          <SectionCard title="Score Breakdown" style={s.half} wrap={false}>
             {Object.keys(breakdown).length ? (
               Object.entries(breakdown).map(([cat, val], i) => (
                 <View key={cat} style={[s.bkRow, i > 0 && s.bkRowBorder]}>
@@ -498,7 +498,7 @@ export default function PreflightReport({ data, meta = {} }) {
             ) : <Text style={s.emptyState}>Not available</Text>}
           </SectionCard>
 
-          <SectionCard title="Missing Configs" style={s.half}>
+          <SectionCard title="Missing Configs" style={s.half} wrap={false}>
             {configs.length ? (
               <View style={s.tagRow}>
                 {configs.map(c => <Text key={c} style={s.tagMissing}>{c}</Text>)}
@@ -509,9 +509,9 @@ export default function PreflightReport({ data, meta = {} }) {
         </View>
 
         {/* ── 5. Issues ── */}
-        <SectionCard title="Issues" style={s.full}>
+        <SectionCard title="Issues" style={s.full} wrap={false}>
           {issues.length ? issues.map((issue, i) => (
-            <View key={i} style={s.issueRow}>
+            <View key={i} style={s.issueRow} >
               <SevBadge sev={issue.severity} />
               <View style={{ flex: 1 }}>
                 <Text style={s.issueTitle}>{issue.title}</Text>
@@ -522,9 +522,9 @@ export default function PreflightReport({ data, meta = {} }) {
         </SectionCard>
 
         {/* ── 6. Top fixes ── */}
-        <SectionCard title="Fix These First" style={s.full}>
+        <SectionCard title="Fix These First" style={s.full} wrap={false}>
           {fixes.length ? fixes.map(f => (
-            <View key={f.priority} style={s.fixRow}>
+            <View key={f.priority} style={s.fixRow} >
               <View style={s.fixNum}>
                 <Text style={s.fixNumText}>{f.priority}</Text>
               </View>
