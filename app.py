@@ -17,6 +17,7 @@ app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.teardown_appcontext(close_db_connection)
+api = Blueprint("api", __name__, url_prefix="/api")
 
 # -- job queue ------------------------------------------------------------
 # /analyze is currently the only endpoint slow/unreliable enough (GitHub +
