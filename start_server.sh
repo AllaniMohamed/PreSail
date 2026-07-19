@@ -40,10 +40,18 @@ fi
 # ---------------------------
 # Assuming frontend is in a subfolder or at root; adjust path if needed.
 # For example, if frontend is in /root/PreFlight/frontend:
-cd frontend && nohup npx vite dev --host > ../logs/vite.log 2>&1 &
+cd frontend
 
-# Wait a bit for services to start
+# Build the production bundle
+npx vite build
+
+sleep 2
+
+# Serve the built dist folder on port 5173
+nohup npx serve -s dist -l 5173 > ../logs/vite.log 2>&1 &
+
 sleep 5
+# Return to project root
 cd /root/PreFlight
 
 # 4b. start sqlite web dashboard
