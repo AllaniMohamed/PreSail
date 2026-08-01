@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { pdf } from "@react-pdf/renderer"
 import PreflightReport from "../pdf/PreflightReport.jsx";
 import Utils from "../utils.js";
@@ -7,6 +7,13 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
   const STEPS = ['fetch','detect','bundle','analyze','report'];
   const [reportData, setReportData] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  // isAnalyzing (state) drives the UI; this ref is the actual re-entrancy
+  // guard. State updates aren't synchronous, so a double-click or a held
+  // Enter key (onKeyDown auto-repeat) can call analyze() again before the
+  // button's disabled attribute has actually committed -- each call was
+  // enqueuing its own /api/analyze job. The ref is set/cleared immediately,
+  // so it can't be raced the way the state can.
+  const analyzingRef = useRef(false);
 
   function setStep(name, state) {
     const el = document.getElementById(`step-${name}`);
@@ -38,6 +45,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
     });
     document.getElementById('errorBox').textContent = `Error: ${message}`;
     document.getElementById('errorBox').style.display = 'block';
+    analyzingRef.current = false;
     setIsAnalyzing(false);
   }
 
@@ -73,6 +81,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
       setStep('report', 'done');
 
       setReportData(parsed);
+      analyzingRef.current = false;
       setIsAnalyzing(false);
       if (getCredis() != null) onCreditsUpdate?.(getCredis() - 1);
     } catch (err) {
@@ -81,9 +90,11 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
   }
 
   async function analyze() {
+    if (analyzingRef.current) return;
     const url = document.getElementById('repoUrl').value.trim();
     if (!url || url === "") return;
 
+    analyzingRef.current = true;
     setIsAnalyzing(true);
     setReportData(null);
 

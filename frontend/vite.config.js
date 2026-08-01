@@ -14,7 +14,7 @@ export default defineConfig({
 	"amyodcy0cpf6.share.zrok.io",
     ],
     proxy: {
-      '/api': 'http://127.0.0.1:5000',
+      '/api': 'http://127.0.0.1:8080',
     },
   },
 })

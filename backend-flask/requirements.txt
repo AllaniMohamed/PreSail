@@ -2,7 +2,6 @@ flask>=3.0
 requests>=2.31
 python-dotenv
 json-repair
-redis==5.0.4
-rq==1.16.2
-booktype
-sqlite-web
+redis
+rq
+gunicorn
