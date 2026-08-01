@@ -60,5 +60,5 @@ Response:
 
 ## Swapping to Claude / OpenAI
 
-Replace `call_gemma()` in `app.py` with any OpenAI-compatible call.
+Replace `call_gemma()` in `backend-flask/app.py` with any OpenAI-compatible call.
 The prompt and response contract stay identical.
