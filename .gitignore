@@ -7,3 +7,5 @@ venv/
 *.sqlite
 *.db
 logs/
+.env*
+!.env.example
