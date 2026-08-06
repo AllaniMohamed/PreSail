@@ -1,13 +1,13 @@
 import logo_no_text from '../assets/logo_no_text_white.svg'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-function Header({ credits }) {
+function Header({ user }) {
   const location = useLocation();
   const navigate = useNavigate();
   const showActions = location.pathname !== '/login';
 
   async function handleLogout() {
-    await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     navigate('/login');
   }
 
@@ -19,18 +19,30 @@ function Header({ credits }) {
 
       {showActions && (
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {credits != null && (
+          {user && (
             <div style={{
-              fontFamily: 'var(--mono)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
               fontSize: '0.78rem',
               color: 'var(--text)',
               background: 'var(--surface)',
               border: '1px solid var(--border)',
               borderRadius: '6px',
-              padding: '10px 10px',
+              padding: '6px 12px',
               lineHeight: 1,
             }}>
-              {credits} 🪙
+              {user.avatarUrl && (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  style={{ width: '22px', height: '22px', borderRadius: '50%', display: 'block', objectFit: 'cover' }}
+                />
+              )}
+              <span style={{ fontFamily: 'var(--sans)', fontWeight: 600 }}>{user.name}</span>
+              {user.credits != null && (
+                <span style={{ fontFamily: 'var(--mono)' }}>{user.credits} 🪙</span>
+              )}
             </div>
           )}
           <button

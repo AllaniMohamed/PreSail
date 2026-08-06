@@ -17,8 +17,8 @@ public class User {
     @Column(name = "github_id", nullable = false, unique = true)
     private Long githubId;              // GitHub's numeric id -- immutable, use this for lookups
 
-    @Column(name = "github_login", nullable = false)
-    private String githubLogin;         // display only -- can change, never look up by this
+    @Column(name = "name", nullable = false)
+    private String name;         // display only -- can change, never look up by this
 
     @Column(name = "email")
     private String email;
@@ -28,6 +28,9 @@ public class User {
 
     @Column(name = "github_access_token_encrypted", columnDefinition = "TEXT")
     private String githubAccessTokenEncrypted;
+
+    @Column(name = "credits")
+    private Integer credits = 3;
 
     @Column(name = "created_at")
     private Instant createdAt = Instant.now();

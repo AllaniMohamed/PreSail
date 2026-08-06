@@ -2,11 +2,12 @@ from dotenv import load_dotenv, find_dotenv
 load_dotenv(find_dotenv())
 
 from helpers.ai import *
-from helpers.database import *
+from helpers.credits import *
 import json
 import requests
+from rq import get_current_job
 
-def run_analysis(repo_url, user_key):
+def run_analysis(repo_url, user_key, github_token=None):
     """
     Runs inside an RQ worker process (separate from the Flask app).
 
@@ -17,9 +18,15 @@ def run_analysis(repo_url, user_key):
       success -> {"ok": True, "report": {...}}
       failure -> {"ok": False, "status_code": int, "error": str}
     """
-    # Re-check tries at execution time too -- a burst of queued jobs could
-    # exhaust the balance between enqueue and dequeue.
-    remaining = get_remaining_tries(user_key)
+    job = get_current_job()
+    job_id = job.id if job else None
+    # Fail CLOSED on the check: if we can't verify the balance, don't run
+    # a job we can't confirm is paid for.
+    try:
+        remaining = get_remaining_tries(user_key)
+    except requests.RequestException:
+        return {"ok": False, "status_code": 503, "error": "Could not verify credit balance. Try again shortly."}
+
     if remaining is not None and remaining <= 0:
         return {"ok": False, "status_code": 403, "error": "No remaining tries. Please contact admin."}
 
@@ -30,7 +37,7 @@ def run_analysis(repo_url, user_key):
 
     # Step 1 -- fetch tree
     try:
-        tree_raw = fetch_tree(owner, repo)
+        tree_raw = fetch_tree(owner, repo, token=github_token)
     except requests.HTTPError as e:
         if e.response.status_code == 404:
             return {"ok": False, "status_code": 404, "error": "Repository not found or is private"}
@@ -49,7 +56,7 @@ def run_analysis(repo_url, user_key):
 
     # Step 2 -- fetch file contents & build context
     try:
-        repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree)
+        repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree, token=github_token)
     except Exception as e:
         return {"ok": False, "status_code": 502, "error": f"Failed to read repository contents: {e}"}
     if not repo_context.strip():
@@ -85,7 +92,13 @@ def run_analysis(repo_url, user_key):
 
     # Only charge a credit once analysis actually completes -- a job that
     # errored out anywhere above returns before this line, so it's free.
-    decrement_tries(user_key)
+    # Fail OPEN on the charge: the report is already correct and complete
+    # by this point. Don't discard a successful analysis just because the
+    # billing call had a hiccup -- log it loudly for reconciliation instead.
+    try:
+        decrement_tries(user_key, job_id)
+    except requests.RequestException as e:
+        print(f"Credit decrement failed user={user_key} job={job_id}: {e}")
 
     analyzable_total = count_analyzable_files(tree)
     report["repo"] = f"{owner}/{repo}"

@@ -25,7 +25,7 @@ public class UserService {
 
         User user = userRepository.findByGithubId(githubId).orElseGet(User::new);
         user.setGithubId(githubId);
-        user.setGithubLogin(githubLogin);
+        user.setName(githubLogin);
         user.setAvatarUrl(avatarUrl);
         if (email != null) user.setEmail(email);
         user.setGithubAccessTokenEncrypted(tokenEncryptionService.encrypt(accessToken));

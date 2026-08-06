@@ -15,14 +15,17 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class GithubApiService {
+
+    private RestTemplate restTemplate(){
+        return new RestTemplate();
+    }
+
     public String fetchPrimaryEmail(String accessToken) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(accessToken);
         headers.set("Accept", "application/vnd.github+json");
 
-        RestTemplate restTemplate = new RestTemplate();
-
-        ResponseEntity<List<Map<String, Object>>> resp = restTemplate.exchange(
+        ResponseEntity<List<Map<String, Object>>> resp = restTemplate().exchange(
                 "https://api.github.com/user/emails", HttpMethod.GET,
                 new HttpEntity<>(headers),
                 new ParameterizedTypeReference<>() {});

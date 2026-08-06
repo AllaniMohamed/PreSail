@@ -30,15 +30,16 @@ public class GithubOAuthSuccessHandler implements AuthenticationSuccessHandler {
 
         String accessToken = client.getAccessToken().getTokenValue();
         OAuth2User githubUser = oauthToken.getPrincipal();
-
+        String githubLogin = githubUser.getAttribute("login");       // handle -- always present, use for identity/URLs
+        String displayName = githubUser.getAttribute("name");
         userService.upsertFromGithubLogin(
                 Long.valueOf(githubUser.getName()),
-                githubUser.getAttribute("login"),
+                displayName != null ? displayName : githubLogin,
                 githubUser.getAttribute("avatar_url"),
                 githubUser.getAttribute("email"),
                 accessToken
         );
 
-        res.sendRedirect("https://preflight.dpdns.org/dashboard");
+        res.sendRedirect("http://localhost:3000/analyze");
     }
 }

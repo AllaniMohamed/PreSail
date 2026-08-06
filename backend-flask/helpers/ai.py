@@ -8,7 +8,6 @@ from urllib.parse import urlparse
 from json_repair import repair_json
 
 # --- Config ---
-GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODELS = [
     m.strip() for m in os.environ.get(
@@ -291,7 +290,7 @@ def classify_service_role(
     return "unknown"
 
 def classify_all_service_roles(
-    owner: str, repo: str, tree: list[dict]
+    owner: str, repo: str, tree: list[dict], token: str | None = None
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Classify every detected service dir. Only fetches content for the
     genuinely ambiguous case (a package.json-rooted service with no marker
@@ -312,7 +311,7 @@ def classify_all_service_roles(
         if "package.json" in names and not (names & FRONTEND_MARKERS) and not (names & BACKEND_MARKERS):
             manifest_path = f"{d}/package.json" if d else "package.json"
             if manifest_path in by_path:
-                manifest_content = fetch_file_content(owner, repo, manifest_path, max_size=MAX_FILE_SIZE)
+                manifest_content = fetch_file_content(owner, repo, manifest_path, max_size=MAX_FILE_SIZE, token=token)
                 if manifest_content is not None:
                     manifest_cache[manifest_path] = manifest_content
 
@@ -353,16 +352,16 @@ def parse_github_url(url: str) -> tuple[str, str]:
     return parts[0], parts[1]
 
 
-def gh_headers() -> dict:
+def gh_headers(token: str | None = None) -> dict:
     h = {"Accept": "application/vnd.github+json"}
-    if GITHUB_TOKEN:
-        h["Authorization"] = f"Bearer {GITHUB_TOKEN}"
+    if token:
+        h["Authorization"] = f"Bearer {token}"
     return h
 
 
-def fetch_tree(owner: str, repo: str) -> list[dict]:
+def fetch_tree(owner: str, repo: str, token: str | None = None) -> list[dict]:
     url = f"https://api.github.com/repos/{owner}/{repo}/git/trees/HEAD?recursive=1"
-    r = requests.get(url, headers=gh_headers(), timeout=15)
+    r = requests.get(url, headers=gh_headers(token), timeout=15)
     r.raise_for_status()
     return [item for item in r.json().get("tree", []) if item["type"] == "blob"]
 
@@ -375,10 +374,10 @@ def is_priority(path: str) -> bool:
     return False
 
 
-def fetch_file_content(owner: str, repo: str, path: str, max_size: int = MAX_FILE_SIZE) -> str | None:
+def fetch_file_content(owner: str, repo: str, path: str, max_size: int = MAX_FILE_SIZE, token: str | None = None) -> str | None:
     try:
         url = f"https://api.github.com/repos/{owner}/{repo}/contents/{path}"
-        r = requests.get(url, headers=gh_headers(), timeout=10)
+        r = requests.get(url, headers=gh_headers(token), timeout=10)
         if r.status_code != 200:
             return None
         data = r.json()
@@ -517,10 +516,10 @@ def select_files(
 
     return guaranteed + priority + rest, source_samples
 
-def build_context(owner: str, repo: str, tree: list[dict]) -> tuple[str, list[str], list[str]]:
+def build_context(owner: str, repo: str, tree: list[dict], token: str | None = None) -> tuple[str, list[str], list[str]]:
     repo_context = ""
     fetched_paths, failed_paths = [], []
-    service_roles, manifest_cache = classify_all_service_roles(owner, repo, tree)
+    service_roles, manifest_cache = classify_all_service_roles(owner, repo, tree, token=token)
     files_to_fetch, source_samples = select_files(tree, service_roles)
     for item in files_to_fetch:
         if len(repo_context) >= MAX_TOTAL_CONTEXT:
@@ -531,7 +530,7 @@ def build_context(owner: str, repo: str, tree: list[dict]) -> tuple[str, list[st
         # of hitting the GitHub API for the same manifest twice.
         content = manifest_cache.get(path)
         if content is None:
-            content = fetch_file_content(owner, repo, path, max_size=max_size)
+            content = fetch_file_content(owner, repo, path, max_size=max_size, token=token)
         if content is None:
             failed_paths.append(item["path"])
             continue
@@ -965,7 +964,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
             "Authorization": f"Bearer {OPENROUTER_API_KEY}",
             "Content-Type": "application/json",
             # Optional but recommended by OpenRouter for attribution/rankings.
-            "HTTP-Referer": "https://preflight.dev",
+            "HTTP-Referer": "https://preflight.dpdns.org",
             "X-Title": "Preflight",
         }
 
