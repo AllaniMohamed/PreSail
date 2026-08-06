@@ -9,7 +9,7 @@ function ProtectedRoute({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/me', { credentials: 'include' })
+    fetch('/api/auth/me', { credentials: 'include' })
       .then(res => {
         if (res.ok) return res.json();
         throw new Error('Not logged in');
@@ -24,28 +24,34 @@ function ProtectedRoute({ children }) {
 }
 
 function App() {
-    const [credits, setCredits] = useState(null)
+    const [user, setUser] = useState(null); // { name, email, avatarUrl, credits }
 
-    function getCredits(){return credits}
+    function getCredits() { return user?.credits }
 
-    // Fetch credits on mount (covers page refresh while logged in)
-      useEffect(() => {
-        fetch('/api/me', { credentials: 'include' })
-          .then(res => res.ok ? res.json() : null)
-          .then(data => { if (data?.remaining_tries != null) setCredits(data.remaining_tries); })
-          .catch(() => {});
-      }, []);
+    function updateCredits(newCredits) {
+        setUser(prev => (prev ? { ...prev, credits: newCredits } : prev));
+    }
+
+      // Fetch the current user + credits on mount -- covers page refresh while
+      // logged in, and is also how the app learns who's logged in right after
+      // landing back from the GitHub OAuth redirect.
+    useEffect(() => {
+        fetch('/api/auth/me', { credentials: 'include' })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => { if (data) setUser(data); })
+            .catch(() => {});
+        }, []);
 
   return (
     <BrowserRouter>
-      <Header credits={credits} />
+      <Header user={user} />
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/login" />} />
-          <Route path="/login" element={<LoginPage onLogin={setCredits} />} />
+          <Route path="/login" element={<LoginPage />} />
           <Route path="/analyze" element={
             <ProtectedRoute>
-              <AnalyzePage onCreditsUpdate={setCredits} getCredis={getCredits} />
+              <AnalyzePage onCreditsUpdate={updateCredits} getCredis={getCredits} />
             </ProtectedRoute>
           } />
         </Routes>

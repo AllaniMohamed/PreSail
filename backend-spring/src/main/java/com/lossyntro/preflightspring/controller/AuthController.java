@@ -1,0 +1,55 @@
+package com.lossyntro.preflightspring.controller;
+
+import com.lossyntro.preflightspring.dto.CurrentLogin;
+import com.lossyntro.preflightspring.entity.User;
+import com.lossyntro.preflightspring.repository.UserRepository;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.net.URI;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final UserRepository userRepository;
+
+    @GetMapping("/login")
+    public ResponseEntity<Void> login() {
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create("/oauth2/authorization/github"))
+                .build();
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> me(@AuthenticationPrincipal OAuth2User principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Not logged in"));
+        }
+        Long githubId = Long.valueOf(principal.getName());
+        User user = userRepository.findByGithubId(githubId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        return ResponseEntity.ok(new CurrentLogin(
+                user.getName(),
+                user.getEmail(),
+                user.getAvatarUrl(),
+                user.getCredits()
+        ));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletRequest req) throws ServletException {
+        req.logout();
+        return ResponseEntity.ok(Map.of("message", "Logged out"));
+    }
+}
