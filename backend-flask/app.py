@@ -30,28 +30,24 @@ def require_internal_auth():
     return None
 
 @api.route("/analyze", methods=["POST"])
+@api.route("/analyze", methods=["POST"])
 def analyze():
     unauthorized = require_internal_auth()
     if unauthorized:
-        return unauthorized, 403
-
-    user_key = session['user_key']
-    remaining = get_remaining_tries(user_key)
-
-    # If 'tries' is NULL, we treat it as unlimited (remaining = None)
-    if remaining is not None and remaining <= 0:
-        return jsonify({"error": "No remaining tries. Please contact admin."}), 403
+        return unauthorized
 
     body = request.get_json(force=True)
     repo_url = (body.get("repo_url") or "").strip()
     user_key = body.get("user_key")
     github_token = body.get("github_token")
-    if not repo_url:
-        return jsonify({"error": "repo_url is required"}), 400
 
-    # Basic shape validation happens here (fast, cheap, no need to burn a
-    # worker slot on an obviously bad URL). Everything past this point --
-    # GitHub calls, file fetching, the Gemma call -- runs in the worker.
+    if not repo_url or not user_key:
+        return jsonify({"error": "repo_url and user_key are required"}), 400
+
+    remaining = get_remaining_tries(user_key)
+    if remaining is not None and remaining <= 0:
+        return jsonify({"error": "No remaining tries. Please contact admin."}), 403
+
     try:
         parse_github_url(repo_url)
     except ValueError as e:

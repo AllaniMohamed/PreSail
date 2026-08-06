@@ -11,6 +11,7 @@ import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -54,10 +55,15 @@ public class AnalyzeController {
                 "user_key", user.getId().toString(),
                 "github_token", tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted())
         );
-
-        ResponseEntity<Map> resp = restTemplate().postForEntity(
-                flaskBaseUrl + "/api/analyze", new HttpEntity<>(payload, headers), Map.class);
-        return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
+        try {
+            ResponseEntity<Map> resp = restTemplate().postForEntity(
+                    flaskBaseUrl + "/api/analyze", new HttpEntity<>(payload, headers), Map.class);
+            return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
+        } catch (HttpStatusCodeException e) {
+            return ResponseEntity.status(e.getStatusCode())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(e.getResponseBodyAsString());
+        }
     }
 
     @GetMapping("/status/{jobId}")
@@ -69,7 +75,16 @@ public class AnalyzeController {
         headers.set("X-Internal-Key", internalApiKey);
 
         String url = flaskBaseUrl + "/api/analyze/status/" + jobId + "?user_key=" + user.getId();
-        ResponseEntity<Map> resp = restTemplate().exchange(url, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
-        return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
+        try {
+            ResponseEntity<Map> resp = restTemplate().exchange(url, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+            return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
+        } catch (HttpStatusCodeException e) {
+            // Flask returned a real error body (job failed, not found, etc) --
+            // forward it as-is instead of letting Spring's default handler
+            // replace it with a generic Whitelabel response.
+            return ResponseEntity.status(e.getStatusCode())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(e.getResponseBodyAsString());
+        }
     }
 }

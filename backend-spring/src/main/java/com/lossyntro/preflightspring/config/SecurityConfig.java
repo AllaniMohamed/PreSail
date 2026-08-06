@@ -14,6 +14,7 @@ public class SecurityConfig {
 
     private final GithubOAuthSuccessHandler githubOAuthSuccessHandler;
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
+    private final BlockDirectNavigationFilter blockDirectNavigationFilter;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, InternalApiKeyFilter internalApiKeyFilter) throws Exception {
@@ -24,6 +25,7 @@ public class SecurityConfig {
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(restAuthenticationEntryPoint))
                 .addFilterBefore(internalApiKeyFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(blockDirectNavigationFilter, UsernamePasswordAuthenticationFilter.class)
                 .oauth2Login(oauth2 -> oauth2
                         .successHandler(githubOAuthSuccessHandler)
                 )
