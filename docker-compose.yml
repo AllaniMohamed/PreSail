@@ -56,7 +56,6 @@ services:
       - internal-network
 
   worker:
-    container_name: preflight-worker
     build:
       context: ./backend-flask
     command: ["rq", "worker", "analysis", "--url", "redis://redis:6379/0"]
@@ -70,6 +69,8 @@ services:
     restart: unless-stopped
     networks:
       - internal-network
+    deploy:
+      replicas: 4
 
   frontend:
     container_name: preflight-frontend
