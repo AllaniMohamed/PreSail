@@ -7,6 +7,20 @@ import json
 import requests
 from rq import get_current_job
 
+_verification_modes = {
+    "string": "string",
+    "array": "array",
+    "object": "object",
+    "boolean": "boolean",
+}
+
+def _verify_not_valid_value(value, mode):
+    if mode == "string":
+        return value == None or value == ""
+    elif mode == "array":
+        return value == None or value == []
+    raise ValueError(f"unknown mode: {mode}")
+
 def run_analysis(repo_url, user_key, github_token=None):
     """
     Runs inside an RQ worker process (separate from the Flask app).
@@ -89,6 +103,10 @@ def run_analysis(repo_url, user_key, github_token=None):
             for f in report["top_fixes"]:
                 f["priority"] += 1
             report["top_fixes"].insert(0, {"priority": 1, "action": fix_text})
+
+    if (_verify_not_valid_value(report.get("dockerfile_recommendation"), _verification_modes["string"])
+            or _verify_not_valid_value(report.get("top_fixes"), _verification_modes["array"])):
+        return {"ok": False, "status_code": 502, "error": "LLM returned an incomplete report"}
 
     # Only charge a credit once analysis actually completes -- a job that
     # errored out anywhere above returns before this line, so it's free.

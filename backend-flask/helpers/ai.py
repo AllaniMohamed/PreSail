@@ -6,6 +6,8 @@ import re
 import requests
 from urllib.parse import urlparse
 from json_repair import repair_json
+import time
+import redis as _redis_lib
 
 # --- Config ---
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
@@ -14,9 +16,43 @@ OPENROUTER_MODELS = [
         "OPENROUTER_MODELS",
         # Placeholder defaults -- verify these are still live at
         # openrouter.ai/models (filter price = 0) before deploying.
-        "nvidia/nemotron-3-nano-30b-a3b:free,google/gemma-4-31b-it:free"
+        "openrouter/free"
     ).split(",") if m.strip()
 ]
+
+_redis = _redis_lib.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+# Stay a couple requests under OpenRouter's hard 20/min ceiling. This cap
+# doesn't move regardless of account balance -- it's the actual concurrency
+# limiter, not the $10 daily-quota bump.
+OPENROUTER_RPM_BUDGET = int(os.environ.get("OPENROUTER_RPM_BUDGET", "18"))
+
+def throttle_openrouter():
+    """Shared per-minute budget across all RQ worker processes -- without
+    this, 4 concurrent workers each fire independently and can collectively
+    blow past 20/min even with zero errors on any single call."""
+    while True:
+        window = int(time.time() // 60)
+        key = f"openrouter:rpm:{window}"
+        count = _redis.incr(key)
+        if count == 1:
+            _redis.expire(key, 60)
+        if count <= OPENROUTER_RPM_BUDGET:
+            return
+        time.sleep(1)
+
+SUCCESS_COOLDOWN_SECONDS = int(os.environ.get("SUCCESS_COOLDOWN_SECONDS", "900"))   # 15 min
+FAILURE_COOLDOWN_SECONDS = int(os.environ.get("FAILURE_COOLDOWN_SECONDS", "300"))   # 5 min
+
+def _cooldown_key(user_key, kind, repo=None):
+    return f"cooldown:{user_key}:{kind}:{repo}" if repo else f"cooldown:{user_key}:{kind}"
+
+def is_in_cooldown(user_key, kind, repo=None):
+    return _redis.exists(_cooldown_key(user_key, kind, repo)) == 1
+
+def set_cooldown(user_key, kind, seconds, repo=None):
+    # NX -- first call wins. Without this, repeated status polls on an
+    # already-finished job would keep pushing the TTL out forever.
+    _redis.set(_cooldown_key(user_key, kind, repo), "1", ex=seconds, nx=True)
 
 PRIORITY_FILES = [
     "Dockerfile", "docker-compose.yml", "docker-compose.yaml", ".dockerignore",
@@ -937,7 +973,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
     CATEGORIES = ["Containerization", "Security", "CI/CD", "Configuration", "Code Quality"]
 
     def openrouter_post(contents: list, *, temperature: float = 0.2,
-                        max_tokens: int = 2048) -> str:
+                        max_tokens: int = 3072) -> str:
         if not OPENROUTER_API_KEY:
             raise ValueError("OPENROUTER_API_KEY env var is not set")
 
@@ -967,55 +1003,83 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
             "HTTP-Referer": "https://preflight.dpdns.org",
             "X-Title": "Preflight",
         }
-
+        MAX_TOKENS_CEILING = int(os.environ.get("OPENROUTER_MAX_TOKENS_CEILING", "8192"))
         last_error = None
-        for model_id in OPENROUTER_MODELS:
-            payload = {
-                "model": model_id,
-                "messages": messages,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-            }
-            try:
-                r = requests.post(url, json=payload, headers=headers, timeout=360)
-            except requests.RequestException as e:
-                last_error = e
-                continue  # network-level hiccup on this provider -- try next
-
-            if r.status_code == 401:
-                raise ValueError("Invalid OPENROUTER_API_KEY")
-            if r.status_code == 429:
-                last_error = ValueError(f"{model_id} rate-limited (429)")
-                continue  # exactly what the round robin is for
-            if r.status_code >= 500:
-                last_error = ValueError(f"{model_id} server error ({r.status_code})")
-                continue
-            if not r.ok:
+        def _try_all_models():
+            global last_error
+            last_error = None
+            for model_id in OPENROUTER_MODELS:
+                throttle_openrouter()
+                payload = {
+                    "model": model_id,
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                }
                 try:
-                    err_body = r.json()
-                    err_msg = err_body.get("error", {}).get("message", r.text[:300])
-                except Exception:
-                    err_msg = r.text[:300]
-                last_error = ValueError(f"{model_id} error {r.status_code}: {err_msg}")
-                continue
+                    r = requests.post(url, json=payload, headers=headers, timeout=360)
+                except requests.RequestException as e:
+                    last_error = e
+                    continue
 
-            data = r.json()
-            choices = data.get("choices")
-            if not choices:
-                last_error = ValueError(f"{model_id} returned no choices: {data}")
-                continue
-            finish_reason = choices[0].get("finish_reason")
-            if finish_reason not in ("stop", "length"):
-                last_error = ValueError(f"{model_id} stopped early ({finish_reason})")
-                continue
-            content = choices[0].get("message", {}).get("content")
-            if not content:
-                last_error = ValueError(f"{model_id} returned empty content")
-                continue
+                if r.status_code == 401:
+                    raise ValueError("Invalid OPENROUTER_API_KEY")
+                if r.status_code == 429:
+                    last_error = ValueError(f"{model_id} rate-limited (429)")
+                    continue
+                if r.status_code >= 500:
+                    last_error = ValueError(f"{model_id} server error ({r.status_code})")
+                    continue
+                if not r.ok:
+                    try:
+                        err_body = r.json()
+                        err_msg = err_body.get("error", {}).get("message", r.text[:300])
+                    except Exception:
+                        err_msg = r.text[:300]
+                    last_error = ValueError(f"{model_id} error {r.status_code}: {err_msg}")
+                    continue
 
-            return content  # success -- stop rotating, don't touch the rest of the list
+                data = r.json()
+                choices = data.get("choices")
+                if not choices:
+                    last_error = ValueError(f"{model_id} returned no choices: {data}")
+                    continue
+                finish_reason = choices[0].get("finish_reason")
+                # exactly ONE bounded growth attempt, capped -- not a loop.
+                # if this model still can't finish within the cap, it genuinely
+                # can't do this repo -- fall through to the next model instead
+                # of hammering the same wall.
+                if finish_reason == "length" and payload["max_tokens"] <= MAX_TOKENS_CEILING:
+                    payload["max_tokens"] = min(payload["max_tokens"] * 2, MAX_TOKENS_CEILING)
+                    throttle_openrouter()
+                    try:
+                        r = requests.post(url, json=payload, headers=headers, timeout=360)
+                        data = r.json()
+                        choices = data.get("choices")
+                        finish_reason = choices[0].get("finish_reason") if choices else None
+                    except requests.RequestException as e:
+                        last_error = e
+                        continue
 
-        raise ValueError(f"All OpenRouter models failed. Last error: {last_error}")
+                if finish_reason != "stop":
+                    # still truncated after the one growth attempt, or stopped
+                    # for some other reason -- move on, don't accept a cut-off blob
+                    last_error = ValueError(f"{model_id} could not complete within budget ({finish_reason})")
+                    continue
+                content = choices[0].get("message", {}).get("content")
+                if not content:
+                    last_error = ValueError(f"{model_id} returned empty content")
+                    continue
+
+                return content
+
+            raise ValueError(f"All OpenRouter models failed. Last error: {last_error}")
+
+        try:
+            return _try_all_models()
+        except ValueError:
+            time.sleep(int(os.environ.get("OPENROUTER_RETRY_DELAY_SECONDS", "5")))
+            return _try_all_models()  # let this one raise if it fails again
 
     # ── Pre-scan findings (Python-side, injected as ground truth) ────────────
     cred_file_note = ""
@@ -1129,7 +1193,7 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
         {"role": "model", "parts": [{"text": analysis_text}]},
         {"role": "user", "parts": [{"text": checklist_prompt}]},
         {"role": "model", "parts": [{"text": "{"}]},
-    ], temperature=0.0, max_tokens=3072)
+    ], temperature=0.0, max_tokens=5120)
 
     if not raw or not raw.strip():
         raise ValueError("Gemma returned empty response on checklist turn.")

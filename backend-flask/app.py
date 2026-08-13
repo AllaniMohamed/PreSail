@@ -30,7 +30,6 @@ def require_internal_auth():
     return None
 
 @api.route("/analyze", methods=["POST"])
-@api.route("/analyze", methods=["POST"])
 def analyze():
     unauthorized = require_internal_auth()
     if unauthorized:
@@ -48,6 +47,13 @@ def analyze():
     if remaining is not None and remaining <= 0:
         return jsonify({"error": "No remaining tries. Please contact admin."}), 403
 
+    if is_in_cooldown(user_key, "fail"):
+        return jsonify({
+                           "error": "We're experiencing high traffic, try again in a few minutes -- we're in open beta after all!"}), 429
+    if is_in_cooldown(user_key, "success", repo=repo_url):
+        return jsonify(
+            {"error": "Code revision grace period -- take your time revisiting your code before analyzing again!"}), 429
+
     try:
         parse_github_url(repo_url)
     except ValueError as e:
@@ -55,6 +61,7 @@ def analyze():
 
     job = analysis_queue.enqueue(run_analysis, repo_url, user_key, github_token, job_timeout=600)
     job.meta["user_key"] = user_key
+    job.meta["repo_url"] = repo_url
     job.save_meta()
 
     return jsonify({"job_id": job.id, "status": "queued"}), 202
@@ -80,8 +87,12 @@ def analyze_status(job_id):
     if job.is_finished:
         result = job.result
         if result.get("ok"):
+            set_cooldown(user_key, "success", SUCCESS_COOLDOWN_SECONDS, repo=job.meta.get("repo_url"))
             return jsonify(result["report"]), 200
-        return jsonify({"error": result.get("error", "Analysis failed")}), result.get("status_code", 500)
+        status_code = result.get("status_code", 500)
+        if status_code in (502, 503):
+            set_cooldown(user_key, "fail", FAILURE_COOLDOWN_SECONDS)
+        return jsonify({"error": result.get("error", "Analysis failed")}), status_code
 
     if job.is_failed:
         # The job function itself is designed to never raise -- reaching
