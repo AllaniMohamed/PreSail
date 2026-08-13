@@ -1007,7 +1007,6 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
         last_error = None
         def _try_all_models():
             global last_error
-            last_error = None
             for model_id in OPENROUTER_MODELS:
                 throttle_openrouter()
                 payload = {
@@ -1049,7 +1048,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
                 # if this model still can't finish within the cap, it genuinely
                 # can't do this repo -- fall through to the next model instead
                 # of hammering the same wall.
-                if finish_reason == "length" and payload["max_tokens"] <= MAX_TOKENS_CEILING:
+                if finish_reason == "length" and payload["max_tokens"] < MAX_TOKENS_CEILING:
                     payload["max_tokens"] = min(payload["max_tokens"] * 2, MAX_TOKENS_CEILING)
                     throttle_openrouter()
                     try:
