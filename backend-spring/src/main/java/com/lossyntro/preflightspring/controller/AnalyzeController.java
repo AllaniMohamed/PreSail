@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Map;
 
@@ -33,7 +35,10 @@ public class AnalyzeController {
     private String flaskBaseUrl;
 
     private RestTemplate restTemplate(){
-        return new RestTemplate();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5_000);
+        factory.setReadTimeout(15_000);  // status polls hit Redis only -- should never legitimately take this long
+        return new RestTemplate(factory);
     }
 
     @PostMapping
@@ -63,6 +68,14 @@ public class AnalyzeController {
             return ResponseEntity.status(e.getStatusCode())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(e.getResponseBodyAsString());
+        } catch (ResourceAccessException e) {
+            // Flask didn't respond in time (or was unreachable) -- fail with a
+            // real JSON body instead of falling through to Spring's HTML
+            // Whitelabel page, which is what was producing the "non-JSON
+            // response" the client saw.
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", "Analysis service is taking too long to respond. Try again shortly."));
         }
     }
 
@@ -85,6 +98,14 @@ public class AnalyzeController {
             return ResponseEntity.status(e.getStatusCode())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(e.getResponseBodyAsString());
+        } catch (ResourceAccessException e) {
+            // Flask didn't respond in time (or was unreachable) -- fail with a
+            // real JSON body instead of falling through to Spring's HTML
+            // Whitelabel page, which is what was producing the "non-JSON
+            // response" the client saw.
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", "Analysis service is taking too long to respond. Try again shortly."));
         }
     }
 }
