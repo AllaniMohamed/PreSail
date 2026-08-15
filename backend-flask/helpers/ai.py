@@ -1172,6 +1172,10 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
 
 Output ONE flat JSON object. No nested objects. No markdown. Start with {{ end with }}.
 ALL values must be true or false (booleans) or a plain string — never another object or array.
+COMPLETENESS IS MANDATORY: your JSON object MUST contain every single key shown in the
+schema below — no exceptions, no omissions. A response missing even one key is discarded
+in full, wasting the entire analysis. If a field is hard to fill precisely, give your best
+reasonable value instead of leaving the key out — an imperfect answer always beats a missing key.
 CRITICAL INSTRUCTION: Report ALL real issues found in the repo (up to 5). Do NOT cap at 3.
 For issues and fixes beyond what actually exists, write the string "null" as the value.
 SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is reserved for issues that cause an immediate runtime failure or active security breach. CRITICAL is reserved for data loss, exposed credentials, or total inability to start.
@@ -1186,6 +1190,12 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
   "stack_database": "<db engine or null>",
   "stack_deploy_target": "<deploy platform or null>",
 
+// ── Dockerfile recommendation — fill this now, before the report fields below. This
+// key is REQUIRED even when has_dockerfile is true (recommend improvements to the
+// existing one instead) and REQUIRED when no Dockerfile exists (that's the more
+// common and more important case — never skip it for that reason). ──
+  "dockerfile_recommendation": "<full Dockerfile using \\n for newlines. RULES: (1) If the repo contains a .env file, the FIRST comment line must be: # IMPORTANT: create a .dockerignore that excludes .env before building this image. (2) Never use COPY . . without a preceding .dockerignore warning comment when a .env exists. (3) For Node.js: use CMD [\"node\", \"--max-old-space-size=512\", \"app.js\"] not bare CMD [\"node\", \"app.js\"] — or recommend PM2 if the repo has no process manager. (4) For multi-service repos (e.g. Node + Flask), note that a docker-compose.yml is required. (5) Always use a non-root USER. (6) Prefer multi-stage builds for compiled languages.>",
+
 // ── Report fields (strings / arrays of plain strings) ──
   "deploy_risk": "<one sentence, ≤25 words: the single most dangerous risk if deployed now. If a .env file with real secrets OR a credential file (service account JSON, PEM key, etc.) is committed to the repo, that is ALWAYS the lead risk. Otherwise lead with whatever causes an immediate runtime failure>",
   "missing_configs": ["<absent file>"],
@@ -1197,9 +1207,14 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
   "fix_2": "<second fix>",
   "fix_3": "<third fix>",
   "fix_4": "<fourth fix or null>",
-  "fix_5": "<fifth fix or null>",
-  "dockerfile_recommendation": "<full Dockerfile using \\n for newlines. RULES: (1) If the repo contains a .env file, the FIRST comment line must be: # IMPORTANT: create a .dockerignore that excludes .env before building this image. (2) Never use COPY . . without a preceding .dockerignore warning comment when a .env exists. (3) For Node.js: use CMD [\"node\", \"--max-old-space-size=512\", \"app.js\"] not bare CMD [\"node\", \"app.js\"] — or recommend PM2 if the repo has no process manager. (4) For multi-service repos (e.g. Node + Flask), note that a docker-compose.yml is required. (5) Always use a non-root USER. (6) Prefer multi-stage builds for compiled languages.>"
-}}"""
+  "fix_5": "<fifth fix or null>"
+}}
+
+// ── Before you output, verify every one of these keys is present: stack_language,
+// stack_framework, stack_database, stack_deploy_target, dockerfile_recommendation,
+// deploy_risk, missing_configs, summary, issues_titles, issues_severity, issues_context,
+// fix_1, fix_2, fix_3, fix_4, fix_5, plus every rubric check above. A single missing
+// key fails the whole analysis — check before you finish, not after."""
 
     raw = openrouter_post([
         {"role": "user", "parts": [{"text": analysis_prompt}]},

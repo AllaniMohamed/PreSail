@@ -52,30 +52,50 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
   // Polls /api/analyze/status/<job_id> every 5s. 202 means still queued/running
   // and keeps polling; 200 means the job finished with a valid report; any
   // other status means the job finished with an error (or the request itself failed).
-  async function pollJobStatus(jobId) {
-    let parsed;
-    try {
-      const res = await fetch(`/api/analyze/status/${jobId}`, {
-        method: 'GET',
-        credentials: 'include',
-      });
+  async function pollJobStatus(jobId, retriesLeft = 3) {
+      let res;
+      try {
+        res = await fetch(`/api/analyze/status/${jobId}`, {
+          method: 'GET',
+          credentials: 'include',
+        });
+      } catch (err) {
+        // fetch() itself threw -- a network/tunnel blip, not a response from
+        // our own backend. Retry before giving up on the whole analysis.
+        if (retriesLeft > 0) {
+          setTimeout(() => pollJobStatus(jobId, retriesLeft - 1), POLL_INTERVAL_MS);
+          return;
+        }
+        failStep('Lost connection while checking analysis status.');
+        return;
+      }
 
+      let parsed;
       try {
         parsed = await res.json();
       } catch (_) {
-        throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
+        // A non-JSON body (an HTML Bad Gateway page, etc) means something in
+        // front of our app served this, not our app -- also transient.
+        if (retriesLeft > 0) {
+          setTimeout(() => pollJobStatus(jobId, retriesLeft - 1), POLL_INTERVAL_MS);
+          return;
+        }
+        failStep(`Server returned non-JSON response (HTTP ${res.status}).`);
+        return;
       }
 
       if (res.status === 202) {
-        setTimeout(() => pollJobStatus(jobId), POLL_INTERVAL_MS);
+        setTimeout(() => pollJobStatus(jobId), POLL_INTERVAL_MS);  // full retry budget resets on real contact
         return;
       }
 
       if (!res.ok) {
-        throw new Error(parsed.error || `Server error ${res.status}`);
+        // A real, well-formed error body from our own backend -- the job
+        // actually failed. Retrying won't change that, so fail immediately.
+        failStep(parsed.error || `Server error ${res.status}`);
+        return;
       }
 
-      // res.ok and status 200 -> parsed is the finished report
       setStep('analyze', 'done'); setStep('report', 'active');
       await delay(300);
       setStep('report', 'done');
@@ -84,9 +104,6 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
       analyzingRef.current = false;
       setIsAnalyzing(false);
       if (getCredis() != null) onCreditsUpdate?.(getCredis() - 1);
-    } catch (err) {
-      failStep(err.message);
-    }
   }
 
   async function analyze() {

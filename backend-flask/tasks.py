@@ -104,9 +104,13 @@ def run_analysis(repo_url, user_key, github_token=None):
                 f["priority"] += 1
             report["top_fixes"].insert(0, {"priority": 1, "action": fix_text})
 
-    if (_verify_not_valid_value(report.get("dockerfile_recommendation"), _verification_modes["string"])
-            or _verify_not_valid_value(report.get("top_fixes"), _verification_modes["array"])):
+    if _verify_not_valid_value(report.get("top_fixes"), _verification_modes["array"]):
         return {"ok": False, "status_code": 502, "error": "LLM returned an incomplete report"}
+
+    if _verify_not_valid_value(report.get("dockerfile_recommendation"), _verification_modes["string"]):
+        report["dockerfile_recommendation"] = (
+            "No Dockerfile recommendation was generated for this repository."
+        )
 
     # Only charge a credit once analysis actually completes -- a job that
     # errored out anywhere above returns before this line, so it's free.
