@@ -77,7 +77,7 @@ EXISTENCE_ONLY_FILES = {
 
 MAX_FILE_SIZE = 30_000
 SOURCE_SAMPLE_MAX_CHARS = 6_000  # source samples get tighter cap to ensure diversity per service
-MAX_TOTAL_CONTEXT = 225_000
+MAX_TOTAL_CONTEXT = 300_000
 
 # Required keys and their expected types
 REQUIRED_KEYS = {
@@ -973,7 +973,8 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
     CATEGORIES = ["Containerization", "Security", "CI/CD", "Configuration", "Code Quality"]
 
     def openrouter_post(contents: list, *, temperature: float = 0.2,
-                        max_tokens: int = 3072) -> str:
+                        json_mode: bool = False) -> str:
+        _MAX_OUTPUT_TOKENS = 8192
         if not OPENROUTER_API_KEY:
             raise ValueError("OPENROUTER_API_KEY env var is not set")
 
@@ -1003,18 +1004,28 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
             "HTTP-Referer": "https://preflight.dpdns.org",
             "X-Title": "Preflight",
         }
-        MAX_TOKENS_CEILING = int(os.environ.get("OPENROUTER_MAX_TOKENS_CEILING", "8192"))
+        MAX_TOKENS_CEILING = int(os.environ.get("OPENROUTER_MAX_TOKENS_CEILING", "16384"))
         last_error = None
+        # Persists and only grows across the whole rotation -- once we learn
+        # (via a truncation) that this content needs more than the base
+        # budget, every remaining model should start from that learned floor
+        # instead of re-truncating at the original base and burning another
+        # free-tier call to relearn what we already know.
+        current_max_tokens = _MAX_OUTPUT_TOKENS
         def _try_all_models():
-            global last_error
+            nonlocal last_error
+            nonlocal current_max_tokens
             for model_id in OPENROUTER_MODELS:
                 throttle_openrouter()
                 payload = {
                     "model": model_id,
                     "messages": messages,
                     "temperature": temperature,
-                    "max_tokens": max_tokens,
+                    "max_tokens": current_max_tokens,
+                    "reasoning": {"enabled": False, "exclude": True},
                 }
+                if json_mode:
+                    payload["response_format"] = {"type": "json_object"}
                 try:
                     r = requests.post(url, json=payload, headers=headers, timeout=360)
                 except requests.RequestException as e:
@@ -1050,6 +1061,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
                 # of hammering the same wall.
                 if finish_reason == "length" and payload["max_tokens"] < MAX_TOKENS_CEILING:
                     payload["max_tokens"] = min(payload["max_tokens"] * 2, MAX_TOKENS_CEILING)
+                    current_max_tokens = payload["max_tokens"]
                     throttle_openrouter()
                     try:
                         r = requests.post(url, json=payload, headers=headers, timeout=360)
@@ -1106,10 +1118,12 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
     # ── Turn 1: free analysis ─────────────────────────────────────────────────
     analysis_prompt = f"""You are a DevOps engineer performing a production readiness audit.
 
-Analyse the repository files below. Identify: language, framework, database, deploy platform, Dockerfile issues, hardcoded secrets, missing prod server, CI/CD gaps, and config problems.{cred_file_note}
+    Analyse the repository files below. Identify: language, framework, database, deploy platform, Dockerfile issues, hardcoded secrets, missing prod server, CI/CD gaps, and config problems.{cred_file_note}
 
-REPOSITORY FILES:
-{repo_context}"""
+    Be terse: short bullet points only, no restating file contents, no markdown headers, no preamble or conclusion. Target under 500 words total — this is scratch analysis for the next step, not a deliverable.
+
+    REPOSITORY FILES:
+    {repo_context}"""
 
     analysis_text = openrouter_post([
         {"role": "user", "parts": [{"text": analysis_prompt}]}
@@ -1173,12 +1187,12 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
   "stack_deploy_target": "<deploy platform or null>",
 
 // ── Report fields (strings / arrays of plain strings) ──
-  "deploy_risk": "<one sentence: the single most dangerous risk if deployed now. If a .env file with real secrets OR a credential file (service account JSON, PEM key, etc.) is committed to the repo, that is ALWAYS the lead risk. Otherwise lead with whatever causes an immediate runtime failure>",
+  "deploy_risk": "<one sentence, ≤25 words: the single most dangerous risk if deployed now. If a .env file with real secrets OR a credential file (service account JSON, PEM key, etc.) is committed to the repo, that is ALWAYS the lead risk. Otherwise lead with whatever causes an immediate runtime failure>",
   "missing_configs": ["<absent file>"],
   "summary": "<one sentence: what the repo does and its readiness>",
   "issues_titles":   ["<title 1>", "<title 2>", "<title 3>", "<title 4 or null>", "<title 5 or null>"],
   "issues_severity": ["<CRITICAL|HIGH|MEDIUM>", "<CRITICAL|HIGH|MEDIUM>", "<CRITICAL|HIGH|MEDIUM>", "<CRITICAL|HIGH|MEDIUM|null>", "<CRITICAL|HIGH|MEDIUM|null>"],
-  "issues_context":  ["<why 1>", "<why 2>", "<why 3>", "<why 4 or null>", "<why 5 or null>"],
+  "issues_context":  ["<why 1, ≤25 words>", "<why 2, ≤25 words>", "<why 3, ≤25 words>", "<why 4, ≤25 words or null>", "<why 5, ≤25 words or null>"],
   "fix_1": "<most impactful fix>",
   "fix_2": "<second fix>",
   "fix_3": "<third fix>",
@@ -1191,8 +1205,7 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
         {"role": "user", "parts": [{"text": analysis_prompt}]},
         {"role": "model", "parts": [{"text": analysis_text}]},
         {"role": "user", "parts": [{"text": checklist_prompt}]},
-        {"role": "model", "parts": [{"text": "{"}]},
-    ], temperature=0.0, max_tokens=5120)
+    ], temperature=0.0, json_mode=True)
 
     if not raw or not raw.strip():
         raise ValueError("Gemma returned empty response on checklist turn.")
