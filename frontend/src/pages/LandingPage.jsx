@@ -28,7 +28,7 @@ const BREAKDOWN = [
 export default function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setLogin } = useOutletContext();
+  const { login, openLogin, goToAnalyze } = useOutletContext();
 
   // Support /#how-it-works deep links from other marketing pages.
   useEffect(() => {
@@ -40,7 +40,11 @@ export default function LandingPage() {
 
   const runPreflight = (e) => {
     e.preventDefault();
-    setLogin(true);
+    if (login) {
+      goToAnalyze();
+    } else {
+      openLogin();
+    }
   };
 
   return (
@@ -157,7 +161,7 @@ export default function LandingPage() {
               <h2 className="mkt-h2" style={{ margin: 0, fontSize: 'clamp(28px,3.4vw,42px)' }}>Wheels up in 3 minutes.</h2>
               <p style={{ margin: '16px 0 0', fontSize: 16, color: 'var(--ink-300)' }}>Three reports on the house. No card, no install.</p>
               <div style={{ marginTop: 32, display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button className="mkt-btn-primary" onClick={() => setLogin(true)}>Run your first check</button>
+                <button className="mkt-btn-primary" onClick={() => loginFunc()}>Run your first check</button>
                 <button className="mkt-btn-ghost" onClick={() => navigate('/pricing')}>See pricing</button>
               </div>
             </div>

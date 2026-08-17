@@ -3,7 +3,7 @@ import logo from '@/assets/logo_no_text_white.svg';
 import '../marketing.css';
 
 /** Sticky marketing nav shared by /, /pricing and /docs. Plain CSS (marketing.css). */
-export default function MarketingNav({ showLogin }) {
+export default function MarketingNav({ user, loginFunc, analyzeFunc }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -27,11 +27,41 @@ export default function MarketingNav({ showLogin }) {
             <NavLink to="/pricing" className={linkCls}>Pricing</NavLink>
             <NavLink to="/docs" className={linkCls}>Docs</NavLink>
             <span className="mkt-nav-divider" />
-            <button className="mkt-navlink" style={{ color: 'var(--ink-200)' }} onClick={showLogin}>
-              Log in
-            </button>
-            <button className="mkt-btn-primary small" onClick={showLogin}>
-              Run a check
+            {user ? (
+                <div className="app-header__user" style={{ marginRight: '-0.8rem', marginLeft: '-0.8rem' }}>
+                    {user.avatarUrl && (
+                        <img
+                            src={user.avatarUrl}
+                            alt={user.name}
+                            className="app-header__avatar"
+                        />
+                    )}
+
+                    <span className="app-header__username">
+                        {user.name}
+                    </span>
+
+                    {user.credits != null && (
+                        <span className="app-header__credits">
+                            {user.credits} 🪙
+                        </span>
+                    )}
+                </div>
+            ) : (
+                <button
+                    className="mkt-navlink"
+                    style={{ color: 'var(--ink-200)' }}
+                    onClick={loginFunc}
+                >
+                    Log in
+                </button>
+            )}
+
+            <button
+                className="mkt-btn-primary small"
+                onClick={user ? analyzeFunc : loginFunc}
+            >
+                Run a check
             </button>
           </div>
         </div>
