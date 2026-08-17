@@ -1,38 +1,159 @@
+@import "tailwindcss";
+
+/* ─── Fonts — self-hosted (SKILL §3 / §9: no network font fetch) ─────── */
 @font-face {
   font-family: 'JetBrains Mono';
   src: url('/jetbrains-mono.regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/inter.regular.ttf') format('truetype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/inter.28pt-semibold.ttf') format('truetype');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/inter.28pt-bold.ttf') format('truetype');
+  font-weight: 700; font-style: normal; font-display: swap;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* ─── Design tokens ──────────────────────────────────────────────────────
+   Source of truth: .claude/skills/preflight-design/SKILL.md
+   Semantic (shadcn-style) names live on :root so BOTH Tailwind utilities
+   (mapped in @theme inline below) and raw var(--x) references resolve. */
 :root {
-  --bg:       #0c0f14;
-  --surface:  #131720;
-  --border:   #1e2535;
-  --muted:    #3a4560;
-  --less-muted: #626c85;
-  --text:     #c9d1e0;
-  --bright:   #eef2ff;
-  --accent:   #4f8ef7;
-  --green:    #3fa879;
-  --yellow:   #f5a623;
-  --red:      #f25f5c;
-  --orange:   #f07a3a;
-  --mono:     'JetBrains Mono';
-  --sans:     'Inter', sans-serif;
+  /* Brand blue — anchored on the logo swoosh #0B82F9 (SKILL §2.1) */
+  --brand-50:  #eaf3fe;
+  --brand-100: #cfe5fd;
+  --brand-200: #a6d0fb;
+  --brand-300: #6db4f9;
+  --brand-400: #3b9bfb;
+  --brand-500: #0b82f9;
+  --brand-600: #0668d0;
+  --brand-700: #0653a8;
+  --brand-800: #0a467f;
+  --brand-900: #0e3a63;
+
+  /* Ink — cool near-black neutrals (SKILL §2.2) */
+  --ink-950: #0c0f14;
+  --ink-900: #10141d;
+  --ink-850: #131720;
+  --ink-800: #1a2030;
+  --ink-700: #1e2535;
+  --ink-600: #2a3344;
+  --ink-500: #3a4560;
+  --ink-400: #5c6a88;
+  --ink-300: #8794ae;
+  --ink-200: #c9d1e0;
+  --ink-50:  #eef2ff;
+
+  /* Signal colors — functional only (report/status), SKILL §2.3 */
+  --signal-success: #3ecf8e;
+  --signal-warning: #f5a623;
+  --signal-danger:  #f25f5c;
+
+  /* shadcn semantic aliases — consumed by the hero + ui components (SKILL §2.4) */
+  --background:         var(--ink-950);
+  --foreground:         var(--ink-50);
+  --card:               var(--ink-850);
+  --card-foreground:    var(--ink-200);
+  --muted-bg:           var(--ink-800);
+  --muted-foreground:   var(--ink-300);
+  --border-color:       var(--ink-700);
+  --ring:               var(--brand-500);
+  --primary:            var(--brand-500);
+  --primary-foreground: #ffffff;
+
+  /* ── Legacy app tokens: kept so the existing app CSS keeps working.
+     Accent is migrated to the true logo blue per SKILL §1. ── */
+  --bg:      var(--ink-950);
+  --surface: var(--ink-850);
+  --border:  var(--ink-700);
+  --muted:   var(--ink-500);
+  --text:    var(--ink-200);
+  --bright:  var(--ink-50);
+  --accent:  var(--brand-500);
+  --green:   var(--signal-success);
+  --yellow:  var(--signal-warning);
+  --red:     var(--signal-danger);
+  --orange:  #f07a3a;
+  --mono:    'JetBrains Mono';
+  --sans:    'Inter', sans-serif;
 }
 
-body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+/* ─── Tailwind theme: expose tokens as utilities (bg-brand-500, text-ink-300,
+   text-muted-foreground, font-mono, shadow-glow, xs: breakpoint …) ─── */
+@theme inline {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-brand-50:  var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  --color-ink-950: var(--ink-950);
+  --color-ink-900: var(--ink-900);
+  --color-ink-850: var(--ink-850);
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-ink-600: var(--ink-600);
+  --color-ink-500: var(--ink-500);
+  --color-ink-400: var(--ink-400);
+  --color-ink-300: var(--ink-300);
+  --color-ink-200: var(--ink-200);
+  --color-ink-50:  var(--ink-50);
+
+  --color-background:         var(--background);
+  --color-foreground:         var(--foreground);
+  --color-card:               var(--card);
+  --color-card-foreground:    var(--card-foreground);
+  --color-muted:              var(--muted-bg);
+  --color-muted-foreground:   var(--muted-foreground);
+  --color-border:             var(--border-color);
+  --color-input:              var(--border-color);
+  --color-ring:               var(--ring);
+  --color-primary:            var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-signal-success: var(--signal-success);
+  --color-signal-warning: var(--signal-warning);
+  --color-signal-danger:  var(--signal-danger);
+
+  --breakpoint-xs: 25rem;
+
+  --shadow-btn:  inset 0 1px 1px rgb(255 255 255 / 0.30), 0 2px 4px rgb(0 0 0 / 0.15), 0 12px 24px rgb(0 0 0 / 0.15);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.30), 0 16px 40px rgb(0 0 0 / 0.25);
+  --shadow-glow: 0 0 0 1px rgb(11 130 249 / 0.20), 0 8px 30px rgb(11 130 249 / 0.18);
+}
+
+html, body { overflow-x: hidden; max-width: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* #root owns the horizontal centering (was on <body>). This lets the full-bleed
+   landing hero (w-full) span the whole viewport, while the app shell's header/
+   main (max-width:900px) stay centered exactly as before. */
+#root { width: 100%; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
 
 header { width: 100%; max-width: 900px; padding: 48px 24px 0; display: flex; align-items: baseline; gap: 12px; }
 .logo { font-family: var(--mono); font-size: 1.1rem; font-weight: 600; color: var(--bright); letter-spacing: -0.02em; }
 .logo span { color: var(--accent); }
 .tagline { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
 
-main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; flex-direction: column; gap: 20px; }
+main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex-direction: column; gap: 20px; }
 
 /* Input */
 .input-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px 32px; }
@@ -86,7 +207,6 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
 .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .meta-pill { font-size: 0.72rem; font-family: var(--mono); padding: 5px 9px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); background: var(--bg); }
 .meta-pill b { color: var(--text); font-weight: 600; text-transform: capitalize }
-.components-line { font-size: 0.78rem; color: var(--less-muted); font-family: "JetBrains Mono" !important; margin-top: 0.7rem }
 
 /* ── Deploy risk banner ── */
 .risk-banner { background: rgba(242,95,92,.07); border: 1px solid rgba(242,95,92,.25); border-radius: 8px; padding: 14px 18px; display: flex; gap: 12px; align-items: flex-start; }
@@ -148,4 +268,5 @@ main { width: 100%; max-width: 900px; padding: 40px 24px 80px; display: flex; fl
   .grid-2 { grid-template-columns: 1fr; }
   .input-row { flex-direction: column; }
   .score-header { flex-direction: column; align-items: flex-start; }
+  .login-overlay { padding: 16px }
 }

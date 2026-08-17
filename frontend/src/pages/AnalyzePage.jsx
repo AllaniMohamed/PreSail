@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { pdf } from "@react-pdf/renderer"
 import PreflightReport from "../pdf/PreflightReport.jsx";
+import Header from "../components/Header.jsx";
 import Utils from "../utils.js";
 
-function AnalyzePage({ onCreditsUpdate, getCredis }) {
+function AnalyzePage({ onCreditsUpdate, getCredits, user }) {
   const STEPS = ['fetch','detect','bundle','analyze','report'];
   const [reportData, setReportData] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -103,7 +104,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
       setReportData(parsed);
       analyzingRef.current = false;
       setIsAnalyzing(false);
-      if (getCredis() != null) onCreditsUpdate?.(getCredis() - 1);
+      if (getCredits() != null) onCreditsUpdate?.(getCredits() - 1);
   }
 
   async function analyze() {
@@ -218,6 +219,7 @@ function AnalyzePage({ onCreditsUpdate, getCredis }) {
 
   return (
     <>
+      <Header user={user} />
         <div className="input-card">
           <h1>Is this repo ready to deploy?</h1>
           <p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>

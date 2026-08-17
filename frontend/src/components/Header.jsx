@@ -4,11 +4,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 function Header({ user }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const showActions = location.pathname !== '/login';
+  const showActions = location.pathname !== '/';
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    navigate('/login');
+    navigate('/');
   }
 
   return (

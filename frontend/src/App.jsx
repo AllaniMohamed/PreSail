@@ -1,8 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useEffect, useState } from "react";
-import AnalyzePage from './pages/AnalyzePage.jsx';
-import LoginPage from "./pages/LoginPage.jsx";
-import Header from "./components/Header.jsx";
+import { useEffect, useState, lazy, Suspense } from "react";
+import LandingPage from "./pages/LandingPage.jsx";
+import LandingLayout from "./pages/LandingLayout.jsx";  
+
+const AnalyzePage = lazy(() => import('./pages/AnalyzePage.jsx'));
+const PricingPage = lazy(() => import('./pages/PricingPage.jsx'));
+const DocsPage = lazy(() => import('./pages/DocsPage.jsx'));
 
 function ProtectedRoute({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(null);
@@ -44,14 +47,16 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Header user={user} />
       <main>
         <Routes>
-          <Route path="/" element={<Navigate to="/login" />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route element={<LandingLayout />}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/pricing" element={<Suspense fallback={<div>Loading...</div>}><PricingPage /></Suspense>} />
+            <Route path="/docs" element={<Suspense fallback={<div>Loading...</div>}><DocsPage /></Suspense>} />
+          </Route>
           <Route path="/analyze" element={
             <ProtectedRoute>
-              <AnalyzePage onCreditsUpdate={updateCredits} getCredis={getCredits} />
+              <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} user={user} />
             </ProtectedRoute>
           } />
         </Routes>
