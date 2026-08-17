@@ -7,61 +7,43 @@ function Header({ user }) {
   const showActions = location.pathname !== '/';
 
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    navigate('/');
+    if(confirm('Are you sure you want to log out?')) {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      navigate('/');
+    }
   }
 
   return (
-    <header>
-      <div><img height={30} style={{ verticalAlign: 'middle' }} src={logo_no_text} /></div>
-      <div className="logo">Pre<span>flight</span></div>
-      <div className="tagline">Deployment Readiness Analyzer</div>
+    <header className="app-header">
+      <div className="app-header__brand">
+        <img
+          className="app-header__mark"
+          src={logo_no_text}
+          alt="Preflight"
+        />
+        <div className="app-header__name">Pre<span>Flight</span></div>
+        <div className="app-header__tagline">Deployment Readiness Analyzer</div>
+      </div>
 
       {showActions && (
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="app-header__actions">
           {user && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '0.78rem',
-              color: 'var(--text)',
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              padding: '6px 12px',
-              lineHeight: 1,
-            }}>
+            <div className="app-header__user">
               {user.avatarUrl && (
                 <img
                   src={user.avatarUrl}
                   alt={user.name}
-                  style={{ width: '22px', height: '22px', borderRadius: '50%', display: 'block', objectFit: 'cover' }}
+                  className="app-header__avatar"
                 />
               )}
-              <span style={{ fontFamily: 'var(--sans)', fontWeight: 600 }}>{user.name}</span>
+              <span className="app-header__username">{user.name}</span>
               {user.credits != null && (
-                <span style={{ fontFamily: 'var(--mono)' }}>{user.credits} 🪙</span>
+                <span className="app-header__credits">{user.credits} 🪙</span>
               )}
             </div>
           )}
-          <button
-            onClick={handleLogout}
-            style={{
-              fontFamily: 'var(--sans)',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              color: 'var(--muted)',
-              background: 'transparent',
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              padding: '10px 12px',
-              cursor: 'pointer',
-              transition: 'color .15s ease, border-color .15s ease, background-color .15s ease',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.color = 'var(--bright)'; e.currentTarget.style.borderColor = 'var(--muted)'; e.currentTarget.style.background = 'var(--red)' }}
-            onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted)'; e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.background = 'transparent' }}
-          >
+
+          <button className="app-header__logout" onClick={handleLogout}>
             Logout
           </button>
         </div>

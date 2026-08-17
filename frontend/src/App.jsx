@@ -1,11 +1,17 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, useState, lazy, Suspense } from "react";
 import LandingPage from "./pages/LandingPage.jsx";
-import LandingLayout from "./pages/LandingLayout.jsx";  
+import LandingLayout from "./pages/LandingLayout.jsx";
+import LoadingIndicator from "./components/LoadingIndicator.jsx";
 
 const AnalyzePage = lazy(() => import('./pages/AnalyzePage.jsx'));
 const PricingPage = lazy(() => import('./pages/PricingPage.jsx'));
 const DocsPage = lazy(() => import('./pages/DocsPage.jsx'));
+const LoadingIndicatorCentered = ({ label = "Loading..." }) => (
+  <div className="flex items-center justify-center h-[50vh]">
+    <LoadingIndicator label={label} />
+  </div>
+);
 
 function ProtectedRoute({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(null);
@@ -22,8 +28,8 @@ function ProtectedRoute({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div>Loading...</div>;
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (loading) return;
+  return isAuthenticated ? children : <Navigate to="/" replace />;
 }
 
 function App() {
@@ -51,12 +57,14 @@ function App() {
         <Routes>
           <Route element={<LandingLayout />}>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/pricing" element={<Suspense fallback={<div>Loading...</div>}><PricingPage /></Suspense>} />
-            <Route path="/docs" element={<Suspense fallback={<div>Loading...</div>}><DocsPage /></Suspense>} />
+            <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} />
+            <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
           </Route>
           <Route path="/analyze" element={
             <ProtectedRoute>
-              <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} user={user} />
+              <Suspense fallback={<LoadingIndicatorCentered />}>
+                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} user={user} />
+              </Suspense>
             </ProtectedRoute>
           } />
         </Routes>

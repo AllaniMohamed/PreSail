@@ -218,23 +218,25 @@ function AnalyzePage({ onCreditsUpdate, getCredits, user }) {
   const dockerContent = d?.dockerfile_recommendation || 'No recommendation provided.';
 
   return (
-    <>
+    <div className="analyze-page">
       <Header user={user} />
-        <div className="input-card">
+
+      <main className="analyze-main">
+        <section className="input-card">
           <h1>Is this repo ready to deploy?</h1>
           <p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>
           <div className="input-row">
             <input id="repoUrl" className="url-input" type="text" onKeyDown={(e) => e.key === 'Enter' && analyze()} placeholder="https://github.com/owner/repo" />
-            <button id="analyzeBtn" className="btn-analyze" onClick={analyze} disabled={isAnalyzing}>
+            <button id="analyzeBtn" className="btn-analyze btn-analyze--primary" onClick={analyze} disabled={isAnalyzing} style={{ fontFamily: 'var(--mono)' }}>
               Analyze →
             </button>
             {reportData && !isAnalyzing && (
-              <button className="btn-analyze" onClick={downloadPDF} style={{ background: 'var(--green)' }}>
+              <button className="btn-analyze btn-analyze--download" onClick={downloadPDF} style={{ fontFamily: 'var(--mono)' }}>
                 ↓ Download PDF
               </button>
             )}
           </div>
-        </div>
+        </section>
 
         <div className="pipeline" id="pipeline" style={{ display: 'none' }}>
           <div className="pipe-step" id="step-fetch"><span className="pipe-dot"></span> FETCH</div>
@@ -275,7 +277,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits, user }) {
                     ))}
                   </div>
                   {showComponents && (
-                    <div className="components-line">
+                    <div className="components-line" style={{ marginTop: '0.5rem', color: 'var(--ink-400)' }}>
                       <div>Also detected:</div>
                       <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
                         {Object.entries(componentsText).map(([lang, dirs]) => (
@@ -418,7 +420,8 @@ function AnalyzePage({ onCreditsUpdate, getCredits, user }) {
             </div>
           </div>
         )}
-    </>
+      </main>
+    </div>
   )
 }
 
