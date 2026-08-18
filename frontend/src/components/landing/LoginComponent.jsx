@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import '../marketing.css';
-import logo_no_text_white from '../assets/logo_no_text_white.svg';
-import logo_no_text from '../assets/logo_no_text.svg';
+import '@/marketing.css';
+import logo_no_text_white from '@/assets/logo_no_text_white.svg';
+import logo_no_text from '@/assets/logo_no_text.svg';
 
 function LoginComponent({ onClose, theme }) { 
   useEffect(() => {

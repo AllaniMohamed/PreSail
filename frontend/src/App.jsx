@@ -4,7 +4,8 @@ import LandingPage from "./pages/LandingPage.jsx";
 import LandingLayout from "./layouts/LandingLayout.jsx";
 import LoadingIndicator from "./components/LoadingIndicator.jsx";
 
-const AnalyzePage = lazy(() => import('./pages/AnalyzePage.jsx'));
+const AnalyzePage = lazy(() => import('./pages/preflight/AnalyzePage.jsx'));
+const PreflightLayout = lazy(() => import('./layouts/PreflightLayout.jsx'));
 const PricingPage = lazy(() => import('./pages/PricingPage.jsx'));
 const DocsPage = lazy(() => import('./pages/DocsPage.jsx'));
 const LoadingIndicatorCentered = ({ label = "Loading..." }) => (
@@ -75,13 +76,21 @@ function App() {
             <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} />
             <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
           </Route>
-          <Route path="/analyze" element={
+
+
+          <Route path="/main" element={
             <ProtectedRoute>
               <Suspense fallback={<LoadingIndicatorCentered />}>
-                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} user={user} theme={theme} toggleTheme={toggleTheme} />
+                <PreflightLayout user={user} theme={theme} toggleTheme={toggleTheme} />
               </Suspense>
             </ProtectedRoute>
-          } />
+          }>
+            <Route index element={
+              <Suspense fallback={<LoadingIndicatorCentered />}>
+                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} />
+              </Suspense>
+            } />
+          </Route>
         </Routes>
       </main>
     </BrowserRouter>

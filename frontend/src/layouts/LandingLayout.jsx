@@ -1,10 +1,10 @@
 import { Outlet } from 'react-router-dom';
-import MarketingNav from '@/components/MarketingNav.jsx';
-import SiteFooter from '@/components/SiteFooter.jsx';
-import '../marketing.css';
+import MarketingNav from '@/components/landing/MarketingNav.jsx';
+import SiteFooter from '@/components/landing/SiteFooter.jsx';
+import '@/marketing.css';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from "react";
-import LoginComponent from "@/components/LoginComponent.jsx";
+import LoginComponent from "@/components/landing/LoginComponent.jsx";
 
 // Shared shell for the marketing routes (/, /pricing, /docs).
 // Renders MarketingNav + SiteFooter once; the matched page renders via <Outlet />.
@@ -18,8 +18,8 @@ export default function LandingLayout({ theme, toggleTheme }) {
     useEffect(() => {
         fetch('/api/auth/me', { credentials: 'include' })
             .then(res => res.ok ? res.json() : null)
-            .then(data => { if (data){ setUser(data); setLogin(true); } })
-            .catch(setLogin(false));
+            .then(data => { if (data){ setUser(data); } })
+            .catch(() => {});
     }, []);
     
     useEffect(() => {

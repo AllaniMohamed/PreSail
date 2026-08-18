@@ -1,5 +1,5 @@
-import logo_no_text_white from '../assets/logo_no_text_white.svg'
-import logo_no_text from '../assets/logo_no_text.svg'
+import logo_no_text_white from '@/assets/logo_no_text_white.svg'
+import logo_no_text from '@/assets/logo_no_text.svg'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom';
 
@@ -16,7 +16,7 @@ const MoonIcon = (props) => (
   </svg>
 );
 
-function Header({ user, theme, toggleTheme }) {
+function PreflightHeader({ user, theme, toggleTheme }) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -73,4 +73,4 @@ function Header({ user, theme, toggleTheme }) {
   )
 }
 
-export default Header
+export default PreflightHeader;

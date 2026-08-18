@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation, useOutletContext } from 'react-router-dom';
-import TelemetryCanvas from '../components/TelemetryCanvas.jsx';
-import Reveal from '../components/Reveal.jsx';
-import HeroForm from '../components/HeroForm.jsx';
+import TelemetryCanvas from '@/components/landing/TelemetryCanvas.jsx';
+import Reveal from '@/components/Reveal.jsx';
+import HeroForm from '@/components/landing/HeroForm.jsx';
 
 const STEPS = [
   { num: '01', tag: 'Flight plan', title: 'File your flight plan', body: 'Paste the repo URL. That\u2019s the whole form; no agents to install, no YAML to write, no pipeline to babysit.' },

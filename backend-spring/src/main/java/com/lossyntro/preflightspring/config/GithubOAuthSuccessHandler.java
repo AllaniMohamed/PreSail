@@ -40,6 +40,6 @@ public class GithubOAuthSuccessHandler implements AuthenticationSuccessHandler {
                 accessToken
         );
 
-        res.sendRedirect("http://localhost:3000/analyze");
+        res.sendRedirect("http://localhost:3000/main");
     }
 }

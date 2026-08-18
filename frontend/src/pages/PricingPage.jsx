@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import Reveal from '../components/Reveal.jsx';
+import Reveal from '@/components/Reveal.jsx';
 
 const TIERS = [
   {

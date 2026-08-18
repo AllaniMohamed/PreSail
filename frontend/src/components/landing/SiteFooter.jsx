@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import logo_white from '@/assets/logo_no_text_white.svg';
 import logo from '@/assets/logo_no_text.svg';
-import '../marketing.css';
+import '@/marketing.css';
 
 export default function SiteFooter({ theme }) {
   return (

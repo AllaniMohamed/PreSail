@@ -225,8 +225,8 @@
 .mkt-docs-ol > li::before { content: counter(docs-step); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink-800, rgba(255, 255, 255, 0.08)); color: var(--ink-50); font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* ── Footer ── */
-.mkt-footer { margin-top: auto; display: flex; justify-content: center; border-top: 1px solid var(--ink-850); background: var(--ink-950); width: 100%; }
-.mkt-footer-inner { width: 100%; max-width: 1120px; padding: 48px 32px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.mkt-footer { margin-top: auto; display: flex; justify-content: center; border-top: 1px solid var(--ink-700); background: var(--ink-950); width: 100%; }
+.mkt-footer-inner { width: 100%; max-width: 1120px; padding: 36px 32px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .mkt-footer-tag { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; color: var(--ink-500); text-transform: uppercase; }
 .mkt-footer-link { font-size: 13px; color: var(--ink-400); cursor: pointer; text-decoration: none; transition: color .15s; }
 .mkt-footer-link:hover { color: var(--ink-200); }

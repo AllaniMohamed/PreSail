@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Reveal from '../components/Reveal.jsx';
+import Reveal from '@/components/Reveal.jsx';
 
 // Functional documentation only — no endpoints, examples or schema by design.
 const SECTIONS = [
