@@ -8,7 +8,7 @@ import LoginComponent from "@/components/LoginComponent.jsx";
 
 // Shared shell for the marketing routes (/, /pricing, /docs).
 // Renders MarketingNav + SiteFooter once; the matched page renders via <Outlet />.
-export default function LandingLayout() {
+export default function LandingLayout({ theme, toggleTheme }) {
     const [login, setLogin] = useState(false);
     const [user, setUser] = useState(null);
     const navigate = useNavigate();
@@ -34,10 +34,12 @@ export default function LandingLayout() {
                 user={user}
                 loginFunc={openLogin}
                 analyzeFunc={goToAnalyze}
+                theme={theme}
+                toggleTheme={toggleTheme}
             />
-            <Outlet context={{ login: user !== null, openLogin , goToAnalyze }} />
-            {login && <LoginComponent onClose={() => setLogin(false)} />}
-            <SiteFooter />
+            <Outlet context={{ login: user !== null, openLogin , goToAnalyze, theme }} />
+            {login && <LoginComponent onClose={() => setLogin(false)} theme={theme} />}
+            <SiteFooter theme={theme} />
         </div>
     );
 }

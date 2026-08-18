@@ -7,7 +7,7 @@
 .mkt-page { min-height: 100vh; width: 100%; display: flex; flex-direction: column; background: var(--ink-950); font-family: var(--sans); color: var(--ink-200); }
 
 /* ── Nav ── */
-.mkt-nav { position: sticky; top: 0; z-index: 50; width: 100%; display: flex; justify-content: center; background: rgba(12,15,20,0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(30,37,53,0.7); }
+.mkt-nav { position: sticky; top: 0; z-index: 50; width: 100%; display: flex; justify-content: center; background: color-mix(in srgb, var(--ink-950) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid color-mix(in srgb, var(--ink-700) 70%, transparent); }
 .mkt-nav-inner { width: 100%; max-width: 1120px; display: flex; align-items: center; gap: 32px; padding: 16px 32px; }
 .mkt-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .mkt-logo img { width: 28px; height: 28px; display: block; }
@@ -27,7 +27,7 @@
 .mkt-btn-ghost { display: inline-block; background: transparent; color: var(--ink-200); border: 1px solid var(--ink-600); border-radius: 8px; padding: 13px 28px; font-family: var(--sans); font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s, transform .1s; text-decoration: none; text-align: center; }
 .mkt-btn-ghost:hover { border-color: var(--ink-400); color: var(--ink-50); }
 .mkt-btn-ghost:active { transform: scale(0.97); }
-.mkt-input { flex: 1; min-width: 0; background: rgba(19,23,32,0.9); border: 1px solid var(--ink-700); border-radius: 8px; padding: 14px 16px; font-family: var(--mono); font-size: 14px; color: var(--ink-50); outline: none; transition: border-color .15s, box-shadow .15s; }
+.mkt-input { flex: 1; min-width: 0; background: var(--ink-900); border: 1px solid var(--ink-700); border-radius: 8px; padding: 14px 16px; font-family: var(--mono); font-size: 14px; color: var(--ink-100); outline: none; transition: border-color .15s, box-shadow .15s; }
 .mkt-input::placeholder { color: var(--ink-500); }
 .mkt-input:focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(11,130,249,0.18); }
 
@@ -43,18 +43,129 @@
 .mkt-h2 { margin: 14px 0 0; font-size: clamp(30px, 3.6vw, 44px); font-weight: 700; letter-spacing: -0.03em; color: var(--ink-50); }
 
 /* ── Hero ── */
-.mkt-hero { position: relative; overflow: hidden; min-height: 100vh; display: flex; align-items: center; justify-content: center; width: 100%; }
-.mkt-hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.mkt-hero-overlay { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 58% 50% at 50% 45%, rgba(12,15,20,0.45) 0%, rgba(12,15,20,0.55) 60%, rgba(12,15,20,0.15) 82%, var(--ink-950) 100%); }
-.mkt-hero-content { position: relative; z-index: 2; max-width: 880px; padding: 96px 32px 120px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.mkt-hero-status { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.18em; color: var(--ink-400); text-transform: uppercase; }
-.mkt-hero-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--signal-success); animation: mktPulse 2s infinite; }
-@keyframes mktPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-.mkt-h1 { margin: 22px 0 0; font-size: clamp(44px, 6.5vw, 76px); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; color: var(--ink-50); text-wrap: balance; }
-.mkt-h1 b { color: var(--brand-500); font-weight: 800; }
-.mkt-hero-sub { margin: 26px 0 0; max-width: 560px; font-size: 18px; line-height: 1.6; color: var(--ink-300); text-wrap: pretty; }
-.mkt-hero-form { margin-top: 40px; width: 105%; max-width: 580px; display: flex; gap: 10px; }
-.mkt-hero-micro { margin-top: 18px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.14em; color: var(--ink-500); text-transform: uppercase; }
+.mkt-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+
+  background: var(--ink-950);
+}
+
+.mkt-hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mkt-hero-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse 58% 50% at 50% 45%,
+      var(--hero-overlay-center) 0%,
+      var(--hero-overlay-mid) 60%,
+      var(--hero-overlay-fade) 82%,
+      var(--hero-overlay-edge) 100%
+    );
+}
+
+.mkt-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 880px;
+  padding: 96px 32px 120px;
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mkt-hero-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--ink-400);
+  text-transform: uppercase;
+}
+
+.mkt-hero-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal-success);
+  animation: mktPulse 2s infinite;
+}
+
+@keyframes mktPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.mkt-h1 {
+  margin: 22px 0 0;
+
+  font-size: clamp(44px, 6.5vw, 76px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+
+  color: var(--ink-50);
+  text-wrap: balance;
+}
+
+.mkt-h1 b {
+  color: var(--brand-500);
+  font-weight: 800;
+}
+
+.mkt-hero-sub {
+  margin: 26px 0 0;
+  max-width: 560px;
+
+  font-size: 18px;
+  line-height: 1.6;
+
+  color: var(--ink-300);
+  text-wrap: pretty;
+}
+
+.mkt-hero-form {
+  margin-top: 40px;
+  width: 105%;
+  max-width: 580px;
+
+  display: flex;
+  gap: 10px;
+}
+
+.mkt-hero-micro {
+  margin-top: 18px;
+
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+
+  color: var(--ink-500);
+  text-transform: uppercase;
+}
 
 /* ── Steps ── */
 .mkt-steps { margin-top: 64px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
@@ -234,8 +345,7 @@ body.login-open::-webkit-scrollbar {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  background: var(--ink-900);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  background: transparent;
 }
 
 .login-brand-mark span {

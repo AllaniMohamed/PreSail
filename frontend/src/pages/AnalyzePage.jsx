@@ -4,7 +4,7 @@ import PreflightReport from "../pdf/PreflightReport.jsx";
 import Header from "../components/Header.jsx";
 import Utils from "../utils.js";
 
-function AnalyzePage({ onCreditsUpdate, getCredits, user }) {
+function AnalyzePage({ onCreditsUpdate, getCredits, user, theme, toggleTheme }) {
   const STEPS = ['fetch','detect','bundle','analyze','report'];
   const [reportData, setReportData] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -219,7 +219,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits, user }) {
 
   return (
     <div className="analyze-page">
-      <Header user={user} />
+      <Header user={user} theme={theme} toggleTheme={toggleTheme} />
 
       <main className="analyze-main">
         <section className="input-card">

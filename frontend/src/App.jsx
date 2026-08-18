@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, useState, lazy, Suspense } from "react";
 import LandingPage from "./pages/LandingPage.jsx";
-import LandingLayout from "./pages/LandingLayout.jsx";
+import LandingLayout from "./layouts/LandingLayout.jsx";
 import LoadingIndicator from "./components/LoadingIndicator.jsx";
 
 const AnalyzePage = lazy(() => import('./pages/AnalyzePage.jsx'));
@@ -33,6 +33,21 @@ function ProtectedRoute({ children }) {
 }
 
 function App() {
+    const [theme, setTheme] = useState(() => {
+        const stored = localStorage.getItem('theme');
+        if (stored === 'dark' || stored === 'light') return stored;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    });
+
+    useEffect(() => {
+        document.documentElement.classList.toggle('light', theme === 'light');
+        localStorage.setItem('theme', theme);
+    }, [theme]);
+
+    function toggleTheme() {
+        setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+    }
+
     const [user, setUser] = useState(null); // { name, email, avatarUrl, credits }
 
     function getCredits() { return user?.credits }
@@ -55,7 +70,7 @@ function App() {
     <BrowserRouter>
       <main>
         <Routes>
-          <Route element={<LandingLayout />}>
+          <Route element={<LandingLayout theme={theme} toggleTheme={toggleTheme} />}>
             <Route path="/" element={<LandingPage />} />
             <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} />
             <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
@@ -63,7 +78,7 @@ function App() {
           <Route path="/analyze" element={
             <ProtectedRoute>
               <Suspense fallback={<LoadingIndicatorCentered />}>
-                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} user={user} />
+                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} user={user} theme={theme} toggleTheme={toggleTheme} />
               </Suspense>
             </ProtectedRoute>
           } />

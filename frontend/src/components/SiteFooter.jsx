@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
-import logo from '@/assets/logo_no_text_white.svg';
+import logo_white from '@/assets/logo_no_text_white.svg';
+import logo from '@/assets/logo_no_text.svg';
 import '../marketing.css';
 
-export default function SiteFooter() {
+export default function SiteFooter({ theme }) {
   return (
     <div className="mkt-footer">
       <div className="mkt-footer-inner">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 3 }}>
-          <img src={logo} alt="" style={{ width: 22, height: 22, opacity: 0.7 }} />
+          <img src={theme === 'dark' ? logo_white : logo} alt="" style={{ width: 22, height: 22, opacity: 0.7 }} />
           <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-400)' }}>PreFlight</span>
         </div>
         <span className="mkt-footer-tag">Built for the last mile before production</span>

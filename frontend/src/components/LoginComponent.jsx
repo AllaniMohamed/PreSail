@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import '../marketing.css';
 import logo_no_text_white from '../assets/logo_no_text_white.svg';
+import logo_no_text from '../assets/logo_no_text.svg';
 
-function LoginComponent({ onClose }) { 
+function LoginComponent({ onClose, theme }) { 
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
@@ -49,7 +50,7 @@ function LoginComponent({ onClose }) {
         <div className="login-shell">
           <div className="login-topline">
             <div className="login-brand-mark" aria-hidden="true">
-              <img src={logo_no_text_white} alt="Logo" />
+              <img src={theme === 'dark' ? logo_no_text_white : logo_no_text} alt="Logo" />
             </div>
             <span className="login-kicker">BETA ACCESS</span>
             <button className="login-close" type="button" onClick={onClose} aria-label="Close sign in">

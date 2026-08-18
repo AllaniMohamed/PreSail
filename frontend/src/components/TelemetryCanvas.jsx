@@ -6,14 +6,44 @@ import { useEffect, useRef } from 'react';
  * drift left while a gauge needle — an echo of the logo's dial — sweeps.
  * Pure canvas, no deps. Respects prefers-reduced-motion.
  */
-export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, className = '' }) {
+export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, className = '', theme = 'dark' }) {
   const ref = useRef(null);
+  const PALETTES = {
+    dark: {
+      grid: 'rgba(255,255,255,0.035)',
+      stamp: 'rgba(92,106,136,0.45)',
+      gaugeRing: 'rgba(135,148,174,0.07)',
+      tickMajor: 'rgba(135,148,174,0.16)',
+      tickMinor: 'rgba(135,148,174,0.09)',
+      channelLabel: 'rgba(92,106,136,0.75)',
+
+      telemetryAlpha: 0.28,
+      accentStartAlpha: 0.12,
+      accentEndAlpha: 0.85,
+      needleGlowAlpha: 0.6,
+    },
+
+    light: {
+      grid: 'rgba(12,15,20,0.075)',
+      stamp: 'rgba(75,82,104,0.52)',
+      gaugeRing: 'rgba(35,39,51,0.11)',
+      tickMajor: 'rgba(35,39,51,0.22)',
+      tickMinor: 'rgba(35,39,51,0.13)',
+      channelLabel: 'rgba(75,82,104,0.82)',
+
+      telemetryAlpha: 0.42,
+      accentStartAlpha: 0.18,
+      accentEndAlpha: 0.9,
+      needleGlowAlpha: 0.45,
+    },
+  };
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const palette = PALETTES[theme] || PALETTES.dark;
 
     const CHANNELS = ['CFG', 'ENV', 'SEC', 'DEPS', 'BUILD', 'CI'];
     let W = 0, H = 0, raf = 0;
@@ -51,7 +81,7 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
       ctx.clearRect(0, 0, W, H);
 
       // drifting time grid + stamps
-      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.strokeStyle = palette.grid;
       ctx.lineWidth = 1;
       const gridGap = 120;
       const offset = (t * 0.6) % gridGap;
@@ -60,7 +90,7 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
       }
       ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(92,106,136,0.45)';
+      ctx.fillStyle = palette.stamp;
       const stamp = Math.floor((t * 0.6) / gridGap);
       for (let x = W + gridGap; x > -gridGap; x -= gridGap) {
         const gx = Math.round(x - offset);
@@ -77,7 +107,7 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
 
         ctx.beginPath();
         ctx.arc(cx, cy, R, a0, a1);
-        ctx.strokeStyle = 'rgba(135,148,174,0.07)';
+        ctx.strokeStyle = palette.gaugeRing;
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
@@ -88,7 +118,7 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
           ctx.beginPath();
           ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
           ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
-          ctx.strokeStyle = major ? 'rgba(135,148,174,0.16)' : 'rgba(135,148,174,0.09)';
+          ctx.strokeStyle = major ? palette.tickMajor : palette.tickMinor;
           ctx.lineWidth = major ? 2 : 1;
           ctx.stroke();
         }
@@ -98,14 +128,21 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
         const na = a0 + (a1 - a0) * Math.min(1, Math.max(0, sweep + flutter));
         const nx = Math.cos(na), ny = Math.sin(na);
         const grad = ctx.createLinearGradient(cx - nx * R * 0.18, cy - ny * R * 0.18, cx + nx * R * 0.82, cy + ny * R * 0.82);
-        grad.addColorStop(0, `rgba(${ar},${ag},${ab},0.12)`);
-        grad.addColorStop(1, `rgba(${ar},${ag},${ab},0.85)`);
+        grad.addColorStop(
+          0,
+          `rgba(${ar},${ag},${ab},${palette.accentStartAlpha})`
+        );
+
+        grad.addColorStop(
+          1,
+          `rgba(${ar},${ag},${ab},${palette.accentEndAlpha})`
+        );
         ctx.beginPath();
         ctx.moveTo(cx - nx * R * 0.18, cy - ny * R * 0.18);
         ctx.lineTo(cx + nx * R * 0.82, cy + ny * R * 0.82);
         ctx.strokeStyle = grad;
         ctx.lineWidth = 3;
-        ctx.shadowColor = `rgba(${ar},${ag},${ab},0.6)`;
+        ctx.shadowColor = `rgba(${ar},${ag},${ab},${palette.needleGlowAlpha})`;
         ctx.shadowBlur = 12;
         ctx.stroke();
         ctx.shadowBlur = 0;
@@ -146,12 +183,12 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
           const y = ch.y + ch.pts[p];
           if (p === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.28)`;
+        ctx.strokeStyle = `rgba(${ar},${ag},${ab},${palette.telemetryAlpha})`;
         ctx.lineWidth = 1.25;
         ctx.stroke();
 
         ctx.font = '10px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(92,106,136,0.75)';
+        ctx.fillStyle = palette.channelLabel;
         ctx.fillText(ch.label, 24, ch.y - ch.amp - 10);
 
         ch.nextEvent--;
@@ -186,7 +223,7 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
     draw();
 
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [accent, speed]);
+  }, [accent, speed, theme]);
 
   return <canvas ref={ref} className={className} />;
 }

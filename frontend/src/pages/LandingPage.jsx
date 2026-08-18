@@ -28,7 +28,7 @@ const BREAKDOWN = [
 export default function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, openLogin, goToAnalyze } = useOutletContext();
+  const { login, openLogin, goToAnalyze, theme } = useOutletContext();
 
   // Support /#how-it-works deep links from other marketing pages.
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function LandingPage() {
       <>
         {/* ── HERO ── */}
         <div className="mkt-hero">
-          <TelemetryCanvas className="mkt-hero-canvas" />
+          <TelemetryCanvas className="mkt-hero-canvas" theme={theme} />
           <div className="mkt-hero-overlay" />
           <div className="mkt-hero-content">
             <div className="mkt-hero-status">
