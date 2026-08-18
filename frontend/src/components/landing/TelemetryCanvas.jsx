@@ -22,6 +22,10 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
       accentStartAlpha: 0.16,
       accentEndAlpha: 0.92,
       needleGlowAlpha: 0.68,
+
+      eventOk: '62,207,142',
+      eventCheck: '245,166,35',
+      eventDanger: '242,95,92',
     },
 
     light: {
@@ -37,6 +41,10 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
       accentStartAlpha: 0.22,
       accentEndAlpha: 0.95,
       needleGlowAlpha: 0.52,
+
+      eventOk: '20,145,91',
+      eventCheck: '194,113,18',
+      eventDanger: '205,55,55',
     },
   };
 
@@ -195,13 +203,47 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
 
         ch.nextEvent--;
         if (ch.nextEvent <= 0 && !ch.event) {
-          ch.event = { x: W - 60 - Math.random() * (W * 0.3), age: 0, ok: Math.random() > 0.18 };
+          const roll = Math.random();
+          ch.event = {
+            x: W - 60 - Math.random() * (W * 0.3),
+            age: 0,
+
+            // 75% OK
+            // 20% CHK
+            // 2.5% ERR
+            type:
+              roll < 0.025
+                ? 'danger'
+                : roll < 0.20
+                  ? 'check'
+                  : 'ok',
+          };
           ch.nextEvent = 400 + Math.random() * 700;
         }
         if (ch.event) {
           const ev = ch.event; ev.age++; ev.x -= speed;
           const a = Math.max(0, 1 - ev.age / 180);
-          const col = ev.ok ? '62,207,142' : '245,166,35';
+          const eventConfig = {
+            ok: {
+              color: palette.eventOk,
+              label: 'OK',
+            },
+
+            check: {
+              color: palette.eventCheck,
+              label: 'CHK',
+            },
+
+            danger: {
+              color: palette.eventDanger,
+              label: 'ERR',
+            },
+          };
+
+          const currentEvent = eventConfig[ev.type];
+
+          const col = currentEvent.color;
+          const label = currentEvent.label;
           ctx.beginPath();
           ctx.arc(ev.x, ch.y, 3, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${col},${0.9 * a})`;
@@ -212,7 +254,7 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
           ctx.stroke();
           ctx.font = '9px "JetBrains Mono", monospace';
           ctx.fillStyle = `rgba(${col},${0.8 * a})`;
-          ctx.fillText(ev.ok ? 'OK' : 'CHK', ev.x + 10, ch.y - 6);
+          ctx.fillText(label, ev.x + 10, ch.y - 6);
           if (ev.age > 220 || ev.x < -40) ch.event = null;
         }
       });

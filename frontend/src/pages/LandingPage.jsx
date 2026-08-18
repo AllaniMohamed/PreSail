@@ -28,7 +28,7 @@ const BREAKDOWN = [
 export default function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, openLogin, goToAnalyze, theme } = useOutletContext();
+  const { login, openLogin, goToPreflight, theme } = useOutletContext();
 
   // Support /#how-it-works deep links from other marketing pages.
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function LandingPage() {
   const runPreflight = (e) => {
     e.preventDefault();
     if (login) {
-      goToAnalyze();
+      goToPreflight();
     } else {
       openLogin();
     }

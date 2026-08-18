@@ -13,7 +13,7 @@ export default function LandingLayout({ theme, toggleTheme }) {
     const [user, setUser] = useState(null);
     const navigate = useNavigate();
     const openLogin = () => setLogin(true)
-    const goToAnalyze = () => navigate('/analyze');
+    const goToPreflight = () => navigate('/main');
     // { name, email, avatarUrl, credits }
     useEffect(() => {
         fetch('/api/auth/me', { credentials: 'include' })
@@ -33,11 +33,11 @@ export default function LandingLayout({ theme, toggleTheme }) {
             <MarketingNav
                 user={user}
                 loginFunc={openLogin}
-                analyzeFunc={goToAnalyze}
+                analyzeFunc={goToPreflight}
                 theme={theme}
                 toggleTheme={toggleTheme}
             />
-            <Outlet context={{ login: user !== null, openLogin , goToAnalyze, theme }} />
+            <Outlet context={{ login: user !== null, openLogin , goToPreflight, theme }} />
             {login && <LoginComponent onClose={() => setLogin(false)} theme={theme} />}
             <SiteFooter theme={theme} />
         </div>
