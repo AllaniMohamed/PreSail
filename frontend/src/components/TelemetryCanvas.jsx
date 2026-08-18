@@ -10,31 +10,33 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
   const ref = useRef(null);
   const PALETTES = {
     dark: {
-      grid: 'rgba(255,255,255,0.035)',
-      stamp: 'rgba(92,106,136,0.45)',
-      gaugeRing: 'rgba(135,148,174,0.07)',
-      tickMajor: 'rgba(135,148,174,0.16)',
-      tickMinor: 'rgba(135,148,174,0.09)',
-      channelLabel: 'rgba(92,106,136,0.75)',
+      // Slightly lighter / more visible than before
+      grid: 'rgba(255,255,255,0.055)',
+      stamp: 'rgba(135,148,174,0.52)',
+      gaugeRing: 'rgba(135,148,174,0.10)',
+      tickMajor: 'rgba(135,148,174,0.20)',
+      tickMinor: 'rgba(135,148,174,0.12)',
+      channelLabel: 'rgba(135,148,174,0.82)',
 
-      telemetryAlpha: 0.28,
-      accentStartAlpha: 0.12,
-      accentEndAlpha: 0.85,
-      needleGlowAlpha: 0.6,
+      telemetryAlpha: 0.34,
+      accentStartAlpha: 0.16,
+      accentEndAlpha: 0.92,
+      needleGlowAlpha: 0.68,
     },
 
     light: {
-      grid: 'rgba(12,15,20,0.075)',
-      stamp: 'rgba(75,82,104,0.52)',
-      gaugeRing: 'rgba(35,39,51,0.11)',
-      tickMajor: 'rgba(35,39,51,0.22)',
-      tickMinor: 'rgba(35,39,51,0.13)',
-      channelLabel: 'rgba(75,82,104,0.82)',
+      // Slightly darker / more defined than before
+      grid: 'rgba(12,15,20,0.15)',
+      stamp: 'rgba(55,62,80,0.72)',
+      gaugeRing: 'rgba(35,39,51,0.25)',
+      tickMajor: 'rgba(35,39,51,0.40)',
+      tickMinor: 'rgba(35,39,51,0.28)',
+      channelLabel: 'rgba(55,62,80,0.90)',
 
-      telemetryAlpha: 0.42,
-      accentStartAlpha: 0.18,
-      accentEndAlpha: 0.9,
-      needleGlowAlpha: 0.45,
+      telemetryAlpha: 0.50,
+      accentStartAlpha: 0.22,
+      accentEndAlpha: 0.95,
+      needleGlowAlpha: 0.52,
     },
   };
 

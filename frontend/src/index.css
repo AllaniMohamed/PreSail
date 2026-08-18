@@ -92,6 +92,26 @@
   --hero-overlay-mid: rgba(12, 15, 20, 0.58);
   --hero-overlay-fade: rgba(12, 15, 20, 0.18);
   --hero-overlay-edge: rgba(12, 15, 20, 0.96);
+
+  /* ── Login modal theme ── */
+  --login-overlay-bg: rgba(12, 15, 20, .82);
+  --login-overlay-glow: rgba(11, 130, 249, .11);
+  --login-shell-bg:
+    linear-gradient(
+      180deg,
+      rgba(19, 23, 32, .98),
+      rgba(16, 20, 29, .99)
+    );
+  --login-shell-border: rgba(92, 106, 136, .32);
+  --login-shell-shadow:
+    0 0 0 1px rgba(255,255,255,.02),
+    0 30px 80px rgba(0,0,0,.48),
+    0 0 70px rgba(11,130,249,.08);
+  --login-shell-glow: rgba(11,130,249,.08);
+  --login-close-bg: rgba(12,15,20,.38);
+  --login-action-bg: rgba(12,15,20,.48);
+  --login-tips-bg: rgba(26,32,48,.36);
+  --login-tip-border: rgba(30,37,53,.82);
 }
 
 :root.light,
@@ -113,6 +133,26 @@
   --hero-overlay-mid: rgba(255, 255, 255, 0.64);
   --hero-overlay-fade: rgba(255, 255, 255, 0.32);
   --hero-overlay-edge: rgba(255, 255, 255, 0.96);
+
+  /* ── Login modal light theme ── */
+  --login-overlay-bg: rgba(238, 242, 248, .72);
+  --login-overlay-glow: rgba(11, 130, 249, .10);
+  --login-shell-bg:
+    linear-gradient(
+      180deg,
+      rgba(255,255,255,.98),
+      rgba(245,247,251,.99)
+    );
+  --login-shell-border: rgba(92,106,136,.24);
+  --login-shell-shadow:
+    0 0 0 1px rgba(255,255,255,.85),
+    0 30px 80px rgba(31,41,55,.14),
+    0 0 70px rgba(11,130,249,.06);
+  --login-shell-glow: rgba(11,130,249,.07);
+  --login-close-bg: rgba(255,255,255,.72);
+  --login-action-bg: rgba(255,255,255,.72);
+  --login-tips-bg: rgba(236,239,245,.72);
+  --login-tip-border: rgba(140,150,170,.25);
 }
 
 /* ─── Tailwind theme: expose tokens as utilities (bg-brand-500, text-ink-300,
