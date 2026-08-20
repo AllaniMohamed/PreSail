@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import TelemetryCanvas from '@/components/landing/TelemetryCanvas.jsx';
 import Reveal from '@/components/Reveal.jsx';
@@ -17,6 +17,26 @@ const REPORT_POINTS = [
   'Exportable as a shareable PDF',
 ];
 
+// TODO: swap for the exact repo used in the recorded demo — video and PDF must match.
+const SAMPLE_REPORT = {
+  repo: 'Dummy-Backends/symfony-backend',
+  description: 'PHP Symfony 3.3 HRIS API with API Platform, MySQL/MariaDB, and Redis; Dockerized but lacks prod hardening and credential security.',
+  score: 45,
+  scoreLabel: 'NO-GO',                     // 'GO' | 'REVIEW' | 'NO-GO'
+  scoreColor: 'var(--signal-warning)',  // var(--signal-success) | var(--signal-warning) | var(--signal-danger)
+  noteColor: 'var(--signal-danger)',   // var(--signal-success) | var(--signal-warning) | var(--signal-danger)
+  scanTime: '2m 35s',
+  pdfUrl: '/samples/demo-report.pdf', // TODO: hosted path to the real PDF
+};
+
+const DEMO_VIDEO = {
+  poster: '/samples/demo-poster.png', // TODO: ideally the score-reveal frame
+  src: '/samples/demo.mp4',           // TODO: hosted mp4 (swap for an iframe if you host on Vimeo/YouTube instead)
+  duration: '0:33',
+};
+
+const RING_CIRCUMFERENCE = 282.7; // 2 * π * 45, matches the existing score ring
+
 const BREAKDOWN = [
   { label: 'Build', pct: '80%', score: '16/20', color: 'var(--signal-success)' },
   { label: 'Code', pct: '85%', score: '17/20', color: 'var(--signal-success)' },
@@ -29,6 +49,18 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, openLogin, goToPreflight, theme } = useOutletContext();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const videoRef = useRef(null);
+
+  const ringOffset = RING_CIRCUMFERENCE * (1 - SAMPLE_REPORT.score / 100);
+
+  const playDemo = () => setIsPlaying(true);
+
+  useEffect(() => {
+    if (isPlaying && videoRef.current) {
+      videoRef.current.play().catch(() => {});
+    }
+  }, [isPlaying]);
 
   // Support /#how-it-works deep links from other marketing pages.
   useEffect(() => {
@@ -92,63 +124,77 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* ── REPORT PREVIEW ── */}
+        {/* ── DEMO + SAMPLE REPORT ── */}
         <div className="mkt-section" style={{ background: 'var(--ink-900)', borderTop: '1px solid var(--ink-850)' }}>
           <div className="mkt-report-grid">
             <Reveal>
-              <div className="mkt-eyebrow">The report</div>
-              <h2 className="mkt-h2" style={{ fontSize: 'clamp(28px,3.2vw,40px)', textWrap: 'balance' }}>A go / no-go you can act on.</h2>
+              <div className="mkt-eyebrow">See it run</div>
+              <h2 className="mkt-h2" style={{ fontSize: 'clamp(28px,3.2vw,40px)', textWrap: 'balance' }}>
+                Watch it inspect a real repo.
+              </h2>
               <p style={{ margin: '20px 0 0', fontSize: 16, lineHeight: 1.65, color: 'var(--ink-300)', textWrap: 'pretty' }}>
-                One score. The exact panels that failed inspection, ranked by how hard they'd hit you
-                in production. And a Dockerfile written for your stack, ready to board.
+                No staged data. This is one real run, paste to report, recorded start to finish —
+                and the exact PDF it produced.
               </p>
-              <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {REPORT_POINTS.map((pt) => (
-                    <div key={pt} className="mkt-check-row">
-                      <span className="mkt-check">✓</span>
-                      <span style={{ fontSize: '14.5px', color: 'var(--ink-200)' }}>{pt}</span>
+
+              <div className="mkt-report-card" style={{ marginTop: 28 }}>
+                <div style={{ display: 'flex', gap: 22, alignItems: 'center' }}>
+                  <div style={{ position: 'relative', width: 84, height: 84, flexShrink: 0 }}>
+                    <svg width="84" height="84" viewBox="0 0 104 104" style={{ transform: 'rotate(-90deg)' }}>
+                      <circle cx="52" cy="52" r="45" fill="none" stroke="var(--ink-700)" strokeWidth="8" />
+                      <circle
+                        cx="52" cy="52" r="45" fill="none"
+                        stroke={SAMPLE_REPORT.scoreColor}
+                        strokeWidth="8" strokeLinecap="round"
+                        strokeDasharray="282.7"
+                        strokeDashoffset={ringOffset}
+                      />
+                    </svg>
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 600, color: 'var(--ink-50)', lineHeight: 1 }}>{SAMPLE_REPORT.score}</span>
+                      <span style={{ fontSize: 9, letterSpacing: '0.08em', color: 'var(--ink-400)' }}>/ 100</span>
                     </div>
-                ))}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--brand-500)' }}>{SAMPLE_REPORT.repo}</div>
+                    <div style={{ marginTop: 6, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--ink-300)' }}>
+                      {SAMPLE_REPORT.description}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mkt-demo-status" style={{ '--demo-status-color': SAMPLE_REPORT.noteColor }}>
+                  <b>{SAMPLE_REPORT.scoreLabel}</b>
+                  <span style={{ fontSize: 13, color: 'var(--ink-200)' }}>
+                    Scanned in {SAMPLE_REPORT.scanTime} · same run shown in the video
+                  </span>
+                </div>
+
+                <a className="mkt-btn-primary" style={{ marginTop: 22, width: '100%' }} href={SAMPLE_REPORT.pdfUrl} download>
+                  Download sample report (PDF)
+                </a>
               </div>
             </Reveal>
 
             <Reveal delay={0.14}>
-              <div className="mkt-report-card">
-                <div style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
-                  <div style={{ position: 'relative', width: 104, height: 104, flexShrink: 0 }}>
-                    <svg width="104" height="104" viewBox="0 0 104 104" style={{ transform: 'rotate(-90deg)' }}>
-                      <circle cx="52" cy="52" r="45" fill="none" stroke="var(--ink-700)" strokeWidth="8" />
-                      <circle cx="52" cy="52" r="45" fill="none" stroke="var(--signal-warning)" strokeWidth="8" strokeLinecap="round" strokeDasharray="282.7" strokeDashoffset="79.2" />
-                    </svg>
-                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 28, fontWeight: 600, color: 'var(--ink-50)', lineHeight: 1 }}>72</span>
-                      <span style={{ fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-400)' }}>/ 100</span>
-                    </div>
-                  </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--brand-500)' }}>acme/checkout-service</div>
-                    <div style={{ marginTop: 6, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--ink-300)' }}>
-                      FastAPI service. Solid dependency hygiene; not containerized, and a committed .env is a hard no-go.
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ marginTop: 26, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {BREAKDOWN.map((row) => (
-                      <div key={row.label} className="mkt-bar-row">
-                        <span className="mkt-bar-label">{row.label}</span>
-                        <div className="mkt-bar-track">
-                          <div className="mkt-bar-fill" style={{ width: row.pct, background: row.color }} />
-                        </div>
-                        <span className="mkt-bar-score">{row.score}</span>
-                      </div>
-                  ))}
-                </div>
-
-                <div className="mkt-nogo">
-                  <b>NO-GO</b>
-                  <span style={{ fontSize: 13, color: 'var(--ink-200)' }}>.env committed at repo root — rotate keys before anything else.</span>
-                </div>
+              <div className="mkt-demo-video">
+                {isPlaying ? (
+                  <video ref={videoRef} src={DEMO_VIDEO.src} controls playsInline />
+                ) : (
+                  <>
+                    <img
+                      src={DEMO_VIDEO.poster}
+                      alt={`Demo: scanning ${SAMPLE_REPORT.repo}`}
+                      className="mkt-demo-poster-img"
+                      onClick={playDemo}
+                    />
+                    <div className="mkt-demo-poster-scrim" onClick={playDemo} />
+                    <button className="mkt-demo-play-btn" onClick={playDemo} aria-label="Play demo video">
+                      <svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" /></svg>
+                    </button>
+                    <div className="mkt-demo-duration">{DEMO_VIDEO.duration}</div>
+                  </>
+                )}
               </div>
             </Reveal>
           </div>
