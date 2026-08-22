@@ -199,10 +199,10 @@
 .mkt-demo-poster-img { position: absolute; inset: 0; width: 100%; height: 100%; padding-right: 2px; padding-bottom: 3px; display: block; cursor: pointer; }
 .mkt-demo-poster-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,15,20,0.08) 0%, rgba(12,15,20,0.58) 100%); cursor: pointer; }
 
-.mkt-demo-play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 68px; height: 68px; border-radius: 50%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; background: var(--brand-500); box-shadow: inset 0 1px 1px rgba(255,255,255,0.3), 0 8px 30px rgba(11,130,249,0.35); transition: transform .15s, background .15s; z-index: 2; }
+.mkt-demo-play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 45px; height: 45px; border-radius: 50%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; background: var(--brand-500); box-shadow: inset 0 1px 1px rgba(255,255,255,0.3), 0 8px 30px rgba(11,130,249,0.35); transition: transform .15s, background .15s; z-index: 2; }
 .mkt-demo-play-btn:hover { background: var(--brand-400); transform: translate(-50%, -50%) scale(1.06); }
 .mkt-demo-play-btn:active { transform: translate(-50%, -50%) scale(0.96); }
-.mkt-demo-play-btn svg { width: 20px; height: 20px; fill: #fff; margin-left: 3px; }
+.mkt-demo-play-btn svg { width: 20px; height: 20px; fill: #fff; margin-left: 2px; }
 
 .mkt-demo-duration { position: absolute; top: 14px; right: 14px; z-index: 2; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-50); background: color-mix(in srgb, var(--ink-950) 62%, transparent); border: 1px solid color-mix(in srgb, var(--ink-50) 14%, transparent); border-radius: 999px; padding: 4px 10px; backdrop-filter: blur(6px); }
 
