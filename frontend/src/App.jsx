@@ -1,8 +1,18 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useEffect, useState } from "react";
-import AnalyzePage from './pages/AnalyzePage.jsx';
-import LoginPage from "./pages/LoginPage.jsx";
-import Header from "./components/Header.jsx";
+import { useEffect, useState, lazy, Suspense } from "react";
+import LandingPage from "./pages/LandingPage.jsx";
+import LandingLayout from "./layouts/LandingLayout.jsx";
+import LoadingIndicator from "./components/LoadingIndicator.jsx";
+
+const AnalyzePage = lazy(() => import('./pages/preflight/AnalyzePage.jsx'));
+const PreflightLayout = lazy(() => import('./layouts/PreflightLayout.jsx'));
+const PricingPage = lazy(() => import('./pages/PricingPage.jsx'));
+const DocsPage = lazy(() => import('./pages/DocsPage.jsx'));
+const LoadingIndicatorCentered = ({ label = "Loading..." }) => (
+  <div className="flex items-center justify-center h-[50vh]">
+    <LoadingIndicator label={label} />
+  </div>
+);
 
 function ProtectedRoute({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(null);
@@ -19,11 +29,26 @@ function ProtectedRoute({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div>Loading...</div>;
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (loading) return;
+  return isAuthenticated ? children : <Navigate to="/" replace />;
 }
 
 function App() {
+    const [theme, setTheme] = useState(() => {
+        const stored = localStorage.getItem('theme');
+        if (stored === 'dark' || stored === 'light') return stored;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    });
+
+    useEffect(() => {
+        document.documentElement.classList.toggle('light', theme === 'light');
+        localStorage.setItem('theme', theme);
+    }, [theme]);
+
+    function toggleTheme() {
+        setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+    }
+
     const [user, setUser] = useState(null); // { name, email, avatarUrl, credits }
 
     function getCredits() { return user?.credits }
@@ -44,16 +69,28 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Header user={user} />
       <main>
         <Routes>
-          <Route path="/" element={<Navigate to="/login" />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/analyze" element={
+          <Route element={<LandingLayout theme={theme} toggleTheme={toggleTheme} />}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} />
+            <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
+          </Route>
+
+
+          <Route path="/main" element={
             <ProtectedRoute>
-              <AnalyzePage onCreditsUpdate={updateCredits} getCredis={getCredits} />
+              <Suspense fallback={<LoadingIndicatorCentered />}>
+                <PreflightLayout user={user} theme={theme} toggleTheme={toggleTheme} />
+              </Suspense>
             </ProtectedRoute>
-          } />
+          }>
+            <Route index element={
+              <Suspense fallback={<LoadingIndicatorCentered />}>
+                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} />
+              </Suspense>
+            } />
+          </Route>
         </Routes>
       </main>
     </BrowserRouter>
