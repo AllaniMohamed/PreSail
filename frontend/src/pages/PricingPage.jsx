@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import Reveal from '@/components/Reveal.jsx';
+import { useOutletContext } from 'react-router-dom';
 
 const TIERS = [
   {
@@ -31,6 +32,7 @@ const FAQS = [
 
 export default function PricingPage() {
   const navigate = useNavigate();
+  const { openLogin } = useOutletContext();
 
   return (
       <div className="mkt-section">
@@ -64,7 +66,7 @@ export default function PricingPage() {
                     <button
                         className={tier.primary ? 'mkt-btn-primary' : 'mkt-btn-ghost'}
                         style={{ marginTop: 28, width: '100%', padding: '12px 0', fontSize: '14.5px' }}
-                        onClick={() => navigate('/login')}
+                        onClick={openLogin}
                     >
                       {tier.cta}
                     </button>
