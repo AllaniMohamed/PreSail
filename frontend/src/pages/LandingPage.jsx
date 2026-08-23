@@ -10,13 +10,6 @@ const STEPS = [
   { num: '03', tag: 'Clearance', title: 'Go or no-go', body: 'One score, the exact fixes ranked by blast radius, and a Dockerfile ready to board. You decide when to push the throttle.' },
 ];
 
-const REPORT_POINTS = [
-  'Deployability score with a category-by-category breakdown',
-  'Issues ranked CRITICAL \u2192 MEDIUM, each with context',
-  'A Dockerfile recommendation tailored to the detected stack',
-  'Exportable as a shareable PDF',
-];
-
 // TODO: swap for the exact repo used in the recorded demo — video and PDF must match.
 const SAMPLE_REPORT = {
   repo: 'Dummy-Backends/symfony-backend',
@@ -36,14 +29,6 @@ const DEMO_VIDEO = {
 };
 
 const RING_CIRCUMFERENCE = 282.7; // 2 * π * 45, matches the existing score ring
-
-const BREAKDOWN = [
-  { label: 'Build', pct: '80%', score: '16/20', color: 'var(--signal-success)' },
-  { label: 'Code', pct: '85%', score: '17/20', color: 'var(--signal-success)' },
-  { label: 'Config', pct: '70%', score: '14/20', color: 'var(--brand-500)' },
-  { label: 'Runtime', pct: '80%', score: '16/20', color: 'var(--signal-success)' },
-  { label: 'Security', pct: '45%', score: '9/20', color: 'var(--signal-danger)' },
-];
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -156,7 +141,11 @@ export default function LandingPage() {
                     </div>
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--brand-500)' }}>{SAMPLE_REPORT.repo}</div>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--brand-500)' }}>
+                      <a href={`https://github.com/${SAMPLE_REPORT.repo}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                        {SAMPLE_REPORT.repo}
+                      </a>
+                    </div>
                     <div style={{ marginTop: 6, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--ink-300)' }}>
                       {SAMPLE_REPORT.description}
                     </div>
@@ -207,8 +196,8 @@ export default function LandingPage() {
               <h2 className="mkt-h2" style={{ margin: 0, fontSize: 'clamp(28px,3.4vw,42px)' }}>Wheels up in 3 minutes.</h2>
               <p style={{ margin: '16px 0 0', fontSize: 16, color: 'var(--ink-300)' }}>Three reports on the house. No card, no install.</p>
               <div style={{ marginTop: 32, display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button className="mkt-btn-primary" onClick={() => loginFunc()}>Run your first check</button>
-                <button className="mkt-btn-ghost" onClick={() => navigate('/pricing')}>See pricing</button>
+                <button className="mkt-btn-primary" onClick={runPreflight}>Run your first check</button>
+                {/* <button className="mkt-btn-ghost" onClick={() => navigate('/pricing')}>See pricing</button> */}
               </div>
             </div>
           </Reveal>

@@ -15,7 +15,7 @@ export default function SiteFooter({ theme }) {
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', gap: 22 }}>
           <Link to="/#how-it-works" className="mkt-footer-link">How it works</Link>
-          <Link to="/pricing" className="mkt-footer-link">Pricing</Link>
+          {/* <Link to="/pricing" className="mkt-footer-link">Pricing</Link> */}
           <Link to="/docs" className="mkt-footer-link">Docs</Link>
         </div>
       </div>

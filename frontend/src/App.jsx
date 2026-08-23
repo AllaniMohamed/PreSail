@@ -73,7 +73,7 @@ function App() {
         <Routes>
           <Route element={<LandingLayout theme={theme} toggleTheme={toggleTheme} />}>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} />
+            {/* <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} /> */}
             <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
           </Route>
 

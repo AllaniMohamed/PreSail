@@ -38,7 +38,7 @@ export default function MarketingNav({ user, loginFunc, analyzeFunc, theme, togg
           </Link>
           <div className="mkt-nav-links">
             <button className="mkt-navlink" onClick={goHowItWorks}>How it works</button>
-            <NavLink to="/pricing" className={linkCls}>Pricing</NavLink>
+            {/* <NavLink to="/pricing" className={linkCls}>Pricing</NavLink> */}
             <NavLink to="/docs" className={linkCls}>Docs</NavLink>
             <span className="mkt-nav-divider" />
             <button
