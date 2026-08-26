@@ -467,6 +467,18 @@ def select_files(
             guaranteed.append(by_path[path])
             seen.add(path)
 
+    # Authentication must be assessed from central config AND route/middleware
+    # evidence, not from whichever one source file happened to be largest.
+    #
+    # This fixes cases such as Symfony security.yaml/security.yml, Spring
+    # SecurityConfig, Django settings.py, Rails ApplicationController, Express
+    # middleware, FastAPI dependencies, etc. being omitted by the normal context
+    # selection budget.
+    for path in scan_auth_evidence_files(tree):
+        if path in by_path and path not in seen:
+            guaranteed.append(by_path[path])
+            seen.add(path)
+
     # Guarantee each detected service contributes its manifest + Dockerfile
     # before the global priority list runs, so coverage isn't dominated by
     # whichever service happens to sort first in the tree.
@@ -550,18 +562,29 @@ def select_files(
         if item is not None
     ]
 
-    return guaranteed + priority + rest, source_samples
+    # Auth-evidence files need the same tighter source cap as normal source
+    # samples. They can include several controllers/config files, so never let
+    # one huge generated-ish config consume the entire repository context.
+    auth_evidence_paths = set(scan_auth_evidence_files(tree))
+
+    return guaranteed + priority + rest, (source_samples | auth_evidence_paths)
 
 def build_context(owner: str, repo: str, tree: list[dict], token: str | None = None) -> tuple[str, list[str], list[str]]:
     repo_context = ""
     fetched_paths, failed_paths = [], []
     service_roles, manifest_cache = classify_all_service_roles(owner, repo, tree, token=token)
     files_to_fetch, source_samples = select_files(tree, service_roles)
+    auth_evidence_paths = set(scan_auth_evidence_files(tree))
     for item in files_to_fetch:
         if len(repo_context) >= MAX_TOTAL_CONTEXT:
             break
         path = item["path"]
-        max_size = SOURCE_SAMPLE_MAX_CHARS if path in source_samples else MAX_FILE_SIZE
+        if path in auth_evidence_paths:
+            max_size = AUTH_EVIDENCE_MAX_CHARS
+        elif path in source_samples:
+            max_size = SOURCE_SAMPLE_MAX_CHARS
+        else:
+            max_size = MAX_FILE_SIZE
         # Reuse content already fetched during role classification instead
         # of hitting the GitHub API for the same manifest twice.
         content = manifest_cache.get(path)
@@ -678,6 +701,167 @@ def scan_committed_env_files(tree: list[dict]) -> list[str]:
             found.append(item["path"])
     return found
 
+# ---------------------------------------------------------------------------
+# Authentication / authorization evidence collection
+#
+# These are deliberately cross-language. Their presence does NOT prove every
+# route is protected; it ensures central protection/routing evidence reaches
+# the model before it makes that judgment.
+# ---------------------------------------------------------------------------
+
+AUTH_EVIDENCE_MAX_FILES = 20
+AUTH_EVIDENCE_MAX_CHARS = 8_000
+
+# Files commonly used to centrally configure authentication, authorization,
+# middleware, route protection, or framework-level request filters.
+AUTH_CONFIG_FILENAMES = {
+    # Symfony / PHP
+    "security.yml", "security.yaml",
+    "services.yml", "services.yaml",
+    "routing.yml", "routing.yaml",
+
+    # Laravel / PHP
+    "kernel.php",
+    "auth.php",
+    "sanctum.php",
+    "passport.php",
+
+    # Django / Python
+    "settings.py",
+    "urls.py",
+    "asgi.py",
+    "wsgi.py",
+
+    # Flask / FastAPI / Python generic entrypoints
+    "main.py",
+    "app.py",
+    "application.py",
+
+    # Rails / Ruby
+    "application_controller.rb",
+    "application.rb",
+    "routes.rb",
+
+    # Spring / Java / Kotlin
+    "securityconfig.java",
+    "websecurityconfig.java",
+    "securityconfiguration.java",
+    "webconfig.java",
+    "application.java",
+    "application.yml",
+    "application.yaml",
+    "application.properties",
+
+    # Node / Express / Nest
+    "app.js", "app.ts",
+    "server.js", "server.ts",
+    "main.js", "main.ts",
+    "index.js", "index.ts",
+
+    # Go / .NET
+    "main.go",
+    "program.cs",
+    "startup.cs",
+}
+
+# Directory segments that often contain route definitions, request middleware,
+# authentication handlers, authorization policies, filters, guards, etc.
+AUTH_EVIDENCE_DIR_SEGMENTS = {
+    "config", "configs", "security", "auth", "authentication",
+    "authorization", "middleware", "middlewares", "filters", "filter",
+    "guards", "policies", "permissions", "routes", "routing",
+    "controllers", "controller", "api", "handlers", "views",
+}
+
+# File-name fragments used as a second-level signal. This intentionally works
+# across ecosystems instead of assuming PHP/Symfony conventions.
+AUTH_EVIDENCE_NAME_RE = re.compile(
+    r"(auth|security|jwt|oauth|oidc|sso|session|middleware|guard|"
+    r"permission|policy|acl|rbac|filter|interceptor|route|router|"
+    r"controller|handler)",
+    re.IGNORECASE,
+)
+
+
+def _auth_evidence_rank(path: str) -> tuple[int, int, str]:
+    """
+    Lower rank is more important. Config and central middleware files are
+    fetched before broad controller samples, so auth conclusions are based on
+    the place where protection is usually declared.
+    """
+    name = path.rsplit("/", 1)[-1]
+    lower_name = name.lower()
+    parts = [p.lower() for p in path.split("/")[:-1]]
+
+    # Explicit central configuration / well-known app entrypoint.
+    if lower_name in AUTH_CONFIG_FILENAMES:
+        return (0, len(path), path)
+
+    # Security/auth/middleware-specific source filenames.
+    if AUTH_EVIDENCE_NAME_RE.search(lower_name):
+        return (1, len(path), path)
+
+    # Routing/controller/handler directories are useful for checking whether
+    # central protection applies to actual endpoints.
+    if any(part in AUTH_EVIDENCE_DIR_SEGMENTS for part in parts):
+        return (2, len(path), path)
+
+    return (99, len(path), path)
+
+
+def is_auth_evidence_candidate(path: str) -> bool:
+    """
+    True for non-vendored source/config files likely to show how requests are
+    routed and protected. This is evidence selection, not a claim that auth
+    exists or that all routes are secure.
+    """
+    if is_vendored_path(path):
+        return False
+
+    name = path.rsplit("/", 1)[-1]
+    lower_name = name.lower()
+    ext = "." + lower_name.rsplit(".", 1)[-1] if "." in lower_name else ""
+    parts = [p.lower() for p in path.split("/")[:-1]]
+
+    if lower_name in AUTH_CONFIG_FILENAMES:
+        return True
+
+    # Only inspect auth/routing-ish files when they are meaningful source or
+    # configuration formats. Avoid fetching arbitrary assets with "auth" in
+    # their name.
+    supported_exts = SOURCE_CODE_EXTENSIONS | {
+        ".yml", ".yaml", ".json", ".toml", ".properties", ".xml",
+    }
+    if ext not in supported_exts:
+        return False
+
+    return (
+        bool(AUTH_EVIDENCE_NAME_RE.search(lower_name))
+        or any(part in AUTH_EVIDENCE_DIR_SEGMENTS for part in parts)
+    )
+
+
+def scan_auth_config_files(tree: list[dict]) -> list[str]:
+    """Return central/well-known auth configuration files found in the tree."""
+    return sorted(
+        item["path"]
+        for item in tree
+        if item["path"].rsplit("/", 1)[-1].lower() in AUTH_CONFIG_FILENAMES
+    )
+
+
+def scan_auth_evidence_files(tree: list[dict]) -> list[str]:
+    """
+    Return a bounded, deterministic set of files relevant to authentication
+    and endpoint protection. Central configs rank above route/controller files.
+    """
+    candidates = [
+        item["path"]
+        for item in tree
+        if is_auth_evidence_candidate(item["path"])
+    ]
+    return sorted(candidates, key=_auth_evidence_rank)[:AUTH_EVIDENCE_MAX_FILES]
+
 def scan_credential_files(tree: list[dict]) -> list[str]:
     """
     Scan the repo file tree for committed credential/secret files BEFORE
@@ -711,6 +895,34 @@ def scan_credential_files(tree: list[dict]) -> list[str]:
                 break
     return found
 
+HARDCODED_SECRET_PATTERNS = [
+    (re.compile(r'AIza[0-9A-Za-z_\-]{35}'), "Google/Gemini API key"),
+    (re.compile(r'sk-ant-[A-Za-z0-9\-_]{20,}'), "Anthropic API key"),
+    (re.compile(r'sk-[A-Za-z0-9]{20,}'), "OpenAI-style API key"),
+    (re.compile(r'AKIA[0-9A-Z]{16}'), "AWS access key ID"),
+    (re.compile(r'ghp_[A-Za-z0-9]{36}'), "GitHub personal access token"),
+    (re.compile(r'xox[baprs]-[A-Za-z0-9\-]{10,}'), "Slack token"),
+    # The exact miss from the fastapi-agent-api test: key interpolated into a
+    # URL/query string instead of a header -- leaks via access logs/proxies.
+    (re.compile(r'[?&](?:api[_-]?key|apikey|key|token|secret|access_token)=[A-Za-z0-9_\-]{10,}', re.IGNORECASE), "secret passed via URL/query string"),
+]
+
+def scan_hardcoded_secrets_in_context(repo_context: str) -> list[dict]:
+    """Regex-scan already-fetched file content for literal secret values --
+    filename-based (scan_credential_files) and env-file-based
+    (scan_committed_env_files) scans both miss a key pasted directly into
+    application code. Returns file:line so the model gets an exact citation
+    instead of inventing or omitting one."""
+    findings = []
+    parts = re.split(r'\n\n=== (.+?) ===\n', repo_context)
+    for path, content in zip(parts[1::2], parts[2::2]):
+        for pattern, label in HARDCODED_SECRET_PATTERNS:
+            m = pattern.search(content)
+            if m:
+                line_no = content.count("\n", 0, m.start()) + 1
+                findings.append({"path": path, "line": line_no, "kind": label})
+                break  # one hit per file is enough signal
+    return findings
 
 def extract_framework_version(repo_context: str) -> str | None:
     """
@@ -876,6 +1088,10 @@ def compute_missing_configs(tree: list[dict]) -> list[str]:
     }
     return [label for label, present in checks.items() if not present]
 
+def context_file_paths(repo_context: str) -> set[str]:
+    """Extract file paths from the === path === context separators."""
+    return set(re.findall(r"^=== (.+?) ===$", repo_context, flags=re.MULTILINE))
+
 def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
                 env_files: list[str] | None = None) -> dict:
     if not OPENROUTER_API_KEY:
@@ -898,6 +1114,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
         ("no_debug_mode_in_prod",                    5, "Security"),
         ("cors_not_wildcard_in_prod",                4, "Security"),
         ("no_devtools_in_prod_deps",                 3, "Security"),
+        ("api_routes_require_authentication",        9, "Security"),
         ("has_ci_cd_pipeline",                       9, "CI/CD"),
         ("has_health_check_endpoint",                5, "CI/CD"),
         ("tests_not_skipped_in_build",               3, "CI/CD"),
@@ -918,7 +1135,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
     # Stack-specific extra checks keyed by detected language
     STACK_CHECKS = {
         "python": [
-            ("python_uses_gunicorn_or_uvicorn",          7, "Containerization"),
+            ("python_uses_prod_server_with_workers",      7, "Containerization"),
             ("python_has_requirements_txt",               3, "Configuration"),
             ("python_no_debug_true_in_app_run",           4, "Security"),
             ("python_secret_key_from_env",                4, "Security"),
@@ -971,6 +1188,17 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
     }
 
     CATEGORIES = ["Containerization", "Security", "CI/CD", "Configuration", "Code Quality"]
+
+    # Some checks represent a single catastrophic failure, not "one point among
+    # many" -- averaging lets a CRITICAL hole get diluted by several unrelated
+    # passing checks (e.g. no auth on any route + perfect secret hygiene still
+    # averaged out to 17/20 Security). These checks CAP their category outright
+    # when failed, regardless of how many other checks in that category pass.
+    CATEGORY_SCORE_CAPS = {
+        "api_routes_require_authentication": ("Security", 6),
+        "no_committed_credential_files": ("Security", 4),
+        "no_env_file_committed_to_repo": ("Security", 8),
+    }
 
     def openrouter_post(contents: list, *, temperature: float = 0.2,
                         json_mode: bool = False) -> str:
@@ -1115,10 +1343,79 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
             f"secret values, this MUST be the lead deploy_risk, above all other issues."
         )
 
+    secret_hits = scan_hardcoded_secrets_in_context(repo_context)
+    secret_in_code_note = ""
+    if secret_hits:
+        hits_str = "; ".join(f"{h['path']}:{h['line']} ({h['kind']})" for h in secret_hits)
+        secret_in_code_note = (
+            f"\n\nSECURITY ALERT — HARDCODED SECRET IN SOURCE CODE (Python pre-scan, treat as confirmed fact):\n"
+            f"  {hits_str}\n"
+            f"Mark no_hardcoded_secrets as false. This is a real, exploitable secret in application code — "
+            f"rank it above any .env.example / placeholder-key-name finding, which is not a security issue "
+            f"on its own. Cite the file:line above verbatim in issues_context. CRITICAL or HIGH severity."
+        )
+
+    fetched_context_paths = context_file_paths(repo_context)
+
+    auth_config_paths = scan_auth_config_files(tree)
+    auth_config_scanned = [
+        path for path in auth_config_paths
+        if path in fetched_context_paths
+    ]
+
+    auth_evidence_scanned = [
+        path for path in scan_auth_evidence_files(tree)
+        if path in fetched_context_paths
+    ]
+
+    auth_evidence_note = (
+        "\n\nAUTHENTICATION EVIDENCE SELECTED BY THE SCANNER:\n"
+        f"- Central auth/config files found in repository: "
+        f"{', '.join(auth_config_paths) if auth_config_paths else 'none identified'}\n"
+        f"- Central auth/config files actually scanned: "
+        f"{', '.join(auth_config_scanned) if auth_config_scanned else 'none'}\n"
+        f"- Route/middleware/auth evidence files actually scanned: "
+        f"{', '.join(auth_evidence_scanned) if auth_evidence_scanned else 'none'}\n"
+    )
+
     # ── Turn 1: free analysis ─────────────────────────────────────────────────
     analysis_prompt = f"""You are a DevOps engineer performing a production readiness audit.
 
-    Analyse the repository files below. Identify: language, framework, database, deploy platform, Dockerfile issues, hardcoded secrets, missing prod server, CI/CD gaps, and config problems.{cred_file_note}
+    Analyse the repository files below. Identify: language, framework, database, deploy platform, Dockerfile issues, hardcoded secrets, missing prod server, CI/CD gaps, config problems, and authentication coverage.{cred_file_note}{env_file_note}{secret_in_code_note}{auth_evidence_note}
+
+    AUTHENTICATION CHECK (mandatory, every repo):
+
+    Do not infer "authentication is not implemented" merely because a controller,
+    route, endpoint, or handler has no inline decorator/annotation/middleware.
+    
+    Authentication and authorization can be enforced at multiple layers:
+    - global middleware / request filters / interceptor chains;
+    - route groups, route prefixes, router-level dependencies, blueprints;
+    - central firewall or access-control configuration;
+    - framework defaults plus explicit public-route exceptions;
+    - controller annotations, decorators, guards, policies, or per-route middleware.
+    
+    Before declaring a route unprotected, trace the strongest available evidence in
+    this order:
+    1. central security/firewall/filter/middleware configuration;
+    2. route-group or router-level middleware/dependencies;
+    3. controller/class-level protection;
+    4. endpoint-level protection;
+    5. explicit anonymous/public/permit-all exclusions.
+    
+    A central default-deny rule with narrowly defined public exceptions is evidence
+    that routes are protected even if controllers have no per-route auth annotation.
+    Conversely, merely having JWT/OAuth/login code, a User model, or an auth package
+    does NOT prove data routes are protected.
+    
+    Only state "no authentication", "authentication not implemented", or "routes are
+    unprotected" when the scanned files prove that a concrete data-changing,
+    sensitive, or paid-external-service endpoint is reachable without a guard OR
+    when central configuration explicitly permits anonymous access to it.
+    
+    If authentication evidence exists but full coverage cannot be proven from the
+    scanned files, say "authentication coverage requires manual verification" rather
+    than reporting a CRITICAL missing-auth issue.
 
     Be terse: short bullet points only, no restating file contents, no markdown headers, no preamble or conclusion. Target under 500 words total — this is scratch analysis for the next step, not a deliverable.
 
@@ -1164,7 +1461,7 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
         f"Python pre-scan confirmed a committed env file: {', '.join(env_files)}."
         if env_files else ""
     )
-    stack_hint = f"Detected stack from your analysis: {detected_lang}.{_fw_hint}{_cred_hint}{_env_hint}"
+    stack_hint = f"Detected stack from your analysis: {detected_lang}.{_fw_hint}{_cred_hint}{_env_hint}{secret_in_code_note}"
 
     checklist_prompt = f"""{stack_hint} Answer each check as true or false.
 - true  = repo clearly satisfies this check
@@ -1178,7 +1475,33 @@ in full, wasting the entire analysis. If a field is hard to fill precisely, give
 reasonable value instead of leaving the key out — an imperfect answer always beats a missing key.
 CRITICAL INSTRUCTION: Report ALL real issues found in the repo (up to 5). Do NOT cap at 3.
 For issues and fixes beyond what actually exists, write the string "null" as the value.
-SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is reserved for issues that cause an immediate runtime failure or active security breach. CRITICAL is reserved for data loss, exposed credentials, or total inability to start.
+SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is reserved for issues that cause an immediate runtime failure or active security breach. CRITICAL is reserved for data loss, exposed credentials, total inability to start, or an API with no authentication on any route.
+PLACEHOLDER FILES ARE NOT ISSUES: a .env.example/.env.sample containing only placeholder values (your_key_here, xxx, empty string) is standard practice — do not report it as a security issue unless it contains what looks like a real secret value.
+AUTHENTICATION EVIDENCE RULE:
+
+Set api_routes_require_authentication to true when scanned evidence shows that
+sensitive/API routes are protected by ANY valid mechanism, including a central
+default-deny firewall/security policy, global middleware/filter, router-level
+dependency/middleware, route group, controller/class guard, or endpoint guard.
+
+Do NOT require every route to have its own visible decorator if central
+configuration protects it. For example, Symfony access_control/firewall rules,
+Spring SecurityFilterChain rules, Django middleware + DRF defaults, Rails
+before_action, Laravel middleware groups, Express router middleware, FastAPI
+router dependencies, Go middleware chains, and ASP.NET authorization policies
+can protect routes centrally.
+
+Set api_routes_require_authentication to false only when:
+(A) a concrete sensitive/data-write route is provably public from scanned files,
+(B) central config explicitly allows anonymous access to relevant API routes, or
+(C) no authentication enforcement exists anywhere in the scanned application.
+
+If coverage is uncertain because route registration or central security
+configuration was not available, keep the score conservative if required, but
+DO NOT claim "auth not implemented", "no authentication", or a CRITICAL auth
+failure in deploy_risk/issues. Report it as:
+"Authentication/authorization coverage could not be fully verified from the
+scanned files."
 
 // ── Rubric checks ──
 {{
@@ -1194,15 +1517,21 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
 // key is REQUIRED even when has_dockerfile is true (recommend improvements to the
 // existing one instead) and REQUIRED when no Dockerfile exists (that's the more
 // common and more important case — never skip it for that reason). ──
-  "dockerfile_recommendation": "<full Dockerfile using \\n for newlines. RULES: (1) If the repo contains a .env file, the FIRST comment line must be: # IMPORTANT: create a .dockerignore that excludes .env before building this image. (2) Never use COPY . . without a preceding .dockerignore warning comment when a .env exists. (3) For Node.js: use CMD [\"node\", \"--max-old-space-size=512\", \"app.js\"] not bare CMD [\"node\", \"app.js\"] — or recommend PM2 if the repo has no process manager. (4) For multi-service repos (e.g. Node + Flask), note that a docker-compose.yml is required. (5) Always use a non-root USER. (6) Prefer multi-stage builds for compiled languages.>",
+    "dockerfile_recommendation": "<full Dockerfile using \\n for newlines. RULES: (1) If the repo contains a .env file, the FIRST comment line must be: # IMPORTANT: create a .dockerignore that excludes .env before building this image. (2) Never use COPY . . without a preceding .dockerignore warning comment when a .env exists. (3) For Node.js: use CMD [\"node\", \"--max-old-space-size=512\", \"app.js\"] not bare CMD [\"node\", \"app.js\"] — or recommend PM2 if the repo has no process manager. (4) For multi-service repos (e.g. Node + Flask), note that a docker-compose.yml is required. (5) Always use a non-root USER. (6) Prefer multi-stage builds for compiled languages. (7) For Python ASGI apps (FastAPI/Starlette): the final CMD must be gunicorn with the uvicorn worker class — e.g. CMD [\"gunicorn\", \"main:app\", \"-k\", \"uvicorn.workers.UvicornWorker\", \"--workers\", \"4\", \"--bind\", \"0.0.0.0:8000\"]. Never ship bare `uvicorn ...` with no --workers as the final CMD. For Flask/WSGI apps: gunicorn directly, no worker class needed. This must be in the CMD now — do not leave it as a fix to be applied later.>",
+
+// CONSISTENCY CHECK (run this before writing fix_1..fix_5): re-read the dockerfile_recommendation
+// you just wrote. For each candidate fix touching the Dockerfile (production server, non-root user,
+// base image, .dockerignore, etc.) ask "is this already true in the Dockerfile above?" — if yes,
+// drop it and pick a different real issue instead. A fix that contradicts the Dockerfile you already
+// output is a report failure, not a valid finding.
 
 // ── Report fields (strings / arrays of plain strings) ──
-  "deploy_risk": "<one sentence, ≤25 words: the single most dangerous risk if deployed now. If a .env file with real secrets OR a credential file (service account JSON, PEM key, etc.) is committed to the repo, that is ALWAYS the lead risk. Otherwise lead with whatever causes an immediate runtime failure>",
+  "deploy_risk": "<one sentence, ≤35 words: the single most dangerous risk if deployed now. If a .env file with real secrets OR a credential file (service account JSON, PEM key, etc.) is committed to the repo, that is ALWAYS the lead risk. Otherwise lead with whatever causes an immediate runtime failure>",
   "missing_configs": ["<absent file>"],
   "summary": "<one sentence: what the repo does and its readiness>",
   "issues_titles":   ["<title 1>", "<title 2>", "<title 3>", "<title 4 or null>", "<title 5 or null>"],
   "issues_severity": ["<CRITICAL|HIGH|MEDIUM>", "<CRITICAL|HIGH|MEDIUM>", "<CRITICAL|HIGH|MEDIUM>", "<CRITICAL|HIGH|MEDIUM|null>", "<CRITICAL|HIGH|MEDIUM|null>"],
-  "issues_context":  ["<why 1, ≤25 words>", "<why 2, ≤25 words>", "<why 3, ≤25 words>", "<why 4, ≤25 words or null>", "<why 5, ≤25 words or null>"],
+  "issues_context":  ["<why 1, ≤35 words>", "<why 2, ≤35 words>", "<why 3, ≤35 words>", "<why 4, ≤35 words or null>", "<why 5, ≤35 words or null>"],
   "fix_1": "<most impactful fix>",
   "fix_2": "<second fix>",
   "fix_3": "<third fix>",
@@ -1245,6 +1574,15 @@ SEVERITY CALIBRATION: Missing or placeholder tests = MEDIUM (not HIGH). HIGH is 
         cat: round((cat_earned[cat] / cat_max[cat]) * 20) if cat_max[cat] else 0
         for cat in CATEGORIES
     }
+
+    # Apply hard caps for catastrophic-failure checks -- a normalized average
+    # can't express "this one thing is bad enough to define the category."
+    for check_id, (cat, cap) in CATEGORY_SCORE_CAPS.items():
+        val = g.get(check_id)
+        passed = bool(val) and str(val).lower() not in ("false", "0", "no", "null")
+        if not passed and cat in breakdown:
+            breakdown[cat] = min(breakdown[cat], cap)
+
     score = sum(breakdown.values())  # always equal to sum of breakdown — no rounding drift
 
     # ── Re-assemble nested structures from flat keys ──────────────────────────
