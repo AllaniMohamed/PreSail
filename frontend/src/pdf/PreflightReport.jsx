@@ -6,8 +6,6 @@
  * Install:  npm install @react-pdf/renderer
  * Usage:    pdf(<PreflightReport data={reportData} />).toBlob()
  */
-
-import React from 'react';
 import {
   Document, Page, View, Text, Image, StyleSheet, Font,
 } from '@react-pdf/renderer';
@@ -47,6 +45,7 @@ const C = {
   textMid:  '#374151',
   textMut:  '#6b7280',
   textSub:  '#4b5563',
+  ink400:   '#5c6a88',
   red:      '#b91c1c',   redBg:  '#fee2e2', redBd:  '#ef4444',
   orange:   '#c2410c',   orBg:   '#ffedd5', orBd:   '#f97316',
   yellow:   '#a16207',   ylBg:   '#fef9c3', ylBd:   '#eab308',
@@ -384,11 +383,12 @@ export default function PreflightReport({ data, meta = {} }) {
   });
 
   const pillData = [
-    ['Language',     stack.language],
-    ['Framework',    stack.framework],
-    ['Database',     stack.database],
+    ['Architecture', stack.architecture],
+    [stack.architecture == "Microservices" ? 'Scanned Language' : 'Language', stack.language],
+    [stack.architecture == "Microservices" ? 'Scanned Framework' : 'Framework', stack.framework],
+    [stack.architecture == "Microservices" ? 'Scanned Database' : 'Database', stack.database],
     ['Deploy target',stack.deploy_target],
-    ['Files scanned',files.length || null],
+    ['Repo files scanned',files.length || null],
     ['Total in repo',d.total_files_in_repo],
     ['Coverage',     coveragePct != null ? `${coveragePct}%` : null],
     ['Ignored files',d.ignored_file_count || null],
@@ -427,7 +427,7 @@ export default function PreflightReport({ data, meta = {} }) {
           <View style={s.scoreRow}>
             <ScoreRing score={score} />
             <View style={s.scoreRight}>
-              <Text style={s.repoName}>{d.repo || ''}</Text>
+              <Text style={s.repoName}>{d.repo || ''}<Text style={{ color: C.ink400, display: stack.scanned_service ? 'inline' : 'none' }}>/{stack.scanned_service || ''}</Text></Text>
               <Text style={s.summaryText}>{d.summary || ''}</Text>
               <View style={s.pillRow}>
                 {pillData.map(([label, val]) => (

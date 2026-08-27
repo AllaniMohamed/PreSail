@@ -81,9 +81,11 @@ def run_analysis(repo_url, user_key, github_token=None):
     credential_files = scan_credential_files(tree)
     env_files = scan_committed_env_files(tree)
 
-    # Step 3 -- call Gemma
+    # Step 3 -- call OpenRouter
     try:
-        report = call_llm(repo_context, tree, credential_files=credential_files, env_files=env_files)
+        # Get service roles before calling LLM
+        service_roles, _ = classify_all_service_roles(owner, repo, tree, token=github_token)
+        report = call_llm(repo_context, tree, credential_files=credential_files, env_files=env_files, service_roles=service_roles)
         report["missing_configs"] = compute_missing_configs(tree)
     except requests.ConnectionError:
         return {"ok": False, "status_code": 503, "error": "Check your internet connection."}

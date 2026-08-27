@@ -365,6 +365,66 @@ def detect_service_dirs(tree: list[dict]) -> list[str]:
             dirs.add(path.rsplit("/", 1)[0] if "/" in path else "")
     return sorted(dirs)
 
+
+def detect_architecture(tree: list[dict]) -> str:
+    """Determine if the repo is single-service, monolithic backend, or microservices."""
+    service_dirs = detect_service_dirs(tree)
+
+    # No service manifests at all - likely not a backend repo
+    if not service_dirs:
+        return "Single-Service"
+
+    # Only one service (root or single subdirectory)
+    if len(service_dirs) == 1:
+        return "Single-Service"
+
+    # Multiple services - determine if monolithic or microservices
+    # Monolithic: root-level backend + frontend subdirectory
+    # Microservices: multiple backend services or no clear root backend
+    if "" in service_dirs:  # Root has a manifest
+        # If root is backend and there's only a frontend subdirectory, it's monolithic
+        non_root = [d for d in service_dirs if d]
+        if len(non_root) == 1:
+            return "Monolithic"
+
+    # Multiple non-root services or multiple backend services = microservices
+    return "Microservices"
+
+
+def identify_scanned_service(tree: list[dict], service_roles: dict[str, str] | None = None) -> str | None:
+    """Identify which service is being scanned in a microservices repo.
+    Returns None for single-service/monolithic repos."""
+    service_roles = service_roles or {}
+    service_dirs = detect_service_dirs(tree)
+    architecture = detect_architecture(tree)
+
+    if architecture != "Microservices":
+        return None
+
+    # Defensive: should never happen if architecture is Microservices
+    if not service_dirs:
+        return "root"
+
+    # Filter services by role, excluding frontend services
+    backend_services = [d for d in service_dirs if service_roles.get(d) == "backend"]
+    unknown_services = [d for d in service_dirs if service_roles.get(d) == "unknown"]
+    frontend_services = [d for d in service_dirs if service_roles.get(d) == "frontend"]
+    unclassified = [d for d in service_dirs if d not in service_roles]
+
+    # Priority: backend > unknown > unclassified > frontend (last resort)
+    if backend_services:
+        return backend_services[0] or "root"
+    if unknown_services:
+        return unknown_services[0] or "root"
+    if unclassified:
+        return unclassified[0] or "root"
+    if frontend_services:
+        # Only use frontend as absolute last resort
+        return frontend_services[0] or "root"
+
+    # Ultimate fallback - should never reach here
+    return service_dirs[0] or "root"
+
 def detect_stack_by_service(tree: list[dict]) -> dict[str, str]:
     """Per-service dominant language, scoped to each detected service
     directory. Lets the report surface every real component instead of
@@ -630,6 +690,8 @@ def validate_report(raw_report: dict) -> dict:
                 "framework": _as_str_or_none(src.get("framework")),
                 "database": _as_str_or_none(src.get("database")),
                 "deploy_target": _as_str_or_none(src.get("deploy_target")),
+                "architecture": _as_str_or_none(src.get("architecture")),
+                "scanned_service": _as_str_or_none(src.get("scanned_service")),
                 "components": components_src if isinstance(components_src, dict) else {},
             }
 
@@ -1093,7 +1155,7 @@ def context_file_paths(repo_context: str) -> set[str]:
     return set(re.findall(r"^=== (.+?) ===$", repo_context, flags=re.MULTILINE))
 
 def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
-                env_files: list[str] | None = None) -> dict:
+                env_files: list[str] | None = None, service_roles: dict[str, str] | None = None) -> dict:
     if not OPENROUTER_API_KEY:
         raise ValueError("OPENROUTER_API_KEY env var is not set")
 
@@ -1635,5 +1697,29 @@ scanned files."
         "top_fixes":                 top_fixes,
         "summary":                   flat_str("summary") or "",
     }
+
+    # Determine architecture and scanned service
+    architecture = detect_architecture(tree)
+    scanned_service = identify_scanned_service(tree, service_roles)
+
+    # Add architecture to detected_stack
+    if "detected_stack" not in raw_report:
+        raw_report["detected_stack"] = {}
+    raw_report["detected_stack"]["architecture"] = architecture
+    if architecture == "Microservices" and scanned_service is not None:
+        raw_report["detected_stack"]["scanned_service"] = scanned_service
+
+    # Enhance summary with microservice awareness
+    if architecture == "Microservices" and scanned_service is not None:
+        service_display = scanned_service or "root"
+        if raw_report.get("summary"):
+            raw_report["summary"] += f"\n\nSince multi-service scans are not supported yet, this report is for: {service_display}"
+        else:
+            raw_report["summary"] = f"Since multi-service scans are not supported yet, this report is for: {service_display}"
+
+    # Enhance dockerfile recommendation with service attribution
+    if raw_report.get("dockerfile_recommendation") and architecture == "Microservices" and scanned_service is not None:
+        service_display = scanned_service or "root"
+        raw_report["dockerfile_recommendation"] += f"\n\n# Note: This Dockerfile is for '{service_display}'. Full microservice repo support is coming soon."
 
     return validate_report(raw_report)

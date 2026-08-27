@@ -192,11 +192,12 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   const breakdown = d?.score_breakdown || {};
   const stack = d?.detected_stack || {};
   const pillData = [
-    ['Language', stack.language],
-    ['Framework', stack.framework],
-    ['Database', stack.database],
+    ['Architecture', stack.architecture],
+    [stack.architecture == "Microservices" ? 'Scanned Language' : 'Language', stack.language],
+    [stack.architecture == "Microservices" ? 'Scanned Framework' : 'Framework', stack.framework],
+    [stack.architecture == "Microservices" ? 'Scanned Database' : 'Database', stack.database],
     ['Deploy target', stack.deploy_target],
-    ['Files scanned', (d?.files_analyzed || []).length || null],
+    ['Repo files scanned', (d?.files_analyzed || []).length || null],
     ['Total in repo', d?.total_files_in_repo],
     ['Coverage', d?.coverage_ratio != null ? `${Math.round(d.coverage_ratio * 100)}%` : null],
     ['Ignored files', d?.ignored_file_count || null],
@@ -265,7 +266,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
                 </div>
               </div>
               <div className="score-right">
-                <div className="repo-name">{d.repo || ''}</div>
+                <div className="repo-name">{d.repo || ''}<span style={{ color: 'var(--ink-400)', display: stack.scanned_service ? 'inline' : 'none' }}>/{stack.scanned_service || ''}</span></div>
                 <div className="summary-text">{d.summary || ''}</div>
                 <div className="meta-pills">
                   {pillData.map(([label, val]) => (
