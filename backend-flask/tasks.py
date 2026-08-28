@@ -72,13 +72,17 @@ def run_analysis(repo_url, user_key, github_token=None):
         return {"ok": False, "status_code": 400,
                  "error": "Repository has no analyzable files (only vendored dependencies)"}
 
-    # Step 2 -- fetch file contents & build context
+    # Step 2 -- classify services once, then fetch contents & build context
     try:
-        repo_context, fetched_paths, failed_paths = build_context(owner, repo, tree, token=github_token)
+        service_roles, manifest_cache = classify_all_service_roles(owner, repo, tree, token=github_token)
+        repo_context, fetched_paths, failed_paths = build_context(
+            owner, repo, tree,
+            token=github_token,
+            service_roles=service_roles,
+            manifest_cache=manifest_cache,
+        )
     except Exception as e:
         return {"ok": False, "status_code": 502, "error": f"Failed to read repository contents: {e}"}
-    if not repo_context.strip():
-        return {"ok": False, "status_code": 400, "error": "Could not read any file contents from this repo"}
 
     source_sampled = [p for p in fetched_paths if p.rsplit(".", 1)[-1].lower() and
                       ("." + p.rsplit(".", 1)[-1].lower()) in SOURCE_CODE_EXTENSIONS]
@@ -87,9 +91,8 @@ def run_analysis(repo_url, user_key, github_token=None):
 
     # Step 3 -- call OpenRouter
     try:
-        # Get service roles before calling LLM
-        service_roles, _ = classify_all_service_roles(owner, repo, tree, token=github_token)
-        report = call_llm(repo_context, tree, credential_files=credential_files, env_files=env_files, service_roles=service_roles)
+        report = call_llm(repo_context, tree, credential_files=credential_files,
+                          env_files=env_files, service_roles=service_roles)
         report["missing_configs"] = compute_missing_configs(tree)
     except requests.ConnectionError:
         return {"ok": False, "status_code": 503, "error": "Check your internet connection."}

@@ -266,7 +266,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
                 </div>
               </div>
               <div className="score-right">
-                <div className="repo-name">{d.repo || ''}<span style={{ color: 'var(--ink-400)', display: stack.scanned_service ? 'inline' : 'none' }}>/{stack.scanned_service || ''}</span></div>
+                <div className="repo-name">{d.repo || ''}<span style={{ color: 'var(--ink-300)', display: stack.scanned_service ? 'inline' : 'none' }}>/{stack.scanned_service || ''}</span></div>
                 <div className="summary-text">{d.summary || ''}</div>
                 <div className="meta-pills">
                   {pillData.map(([label, val]) => (

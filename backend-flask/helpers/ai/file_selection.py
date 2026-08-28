@@ -205,10 +205,29 @@ def select_files(
 
     return guaranteed + priority + rest, (source_samples | auth_evidence_paths)
 
-def build_context(owner: str, repo: str, tree: list[dict], token: str | None = None) -> tuple[str, list[str], list[str]]:
+def build_context(
+    owner: str,
+    repo: str,
+    tree: list[dict],
+    token: str | None = None,
+    service_roles: dict[str, str] | None = None,
+    manifest_cache: dict[str, str] | None = None,
+) -> tuple[str, list[str], list[str]]:
+    """Fetch selected files and assemble the LLM context string.
+
+    service_roles / manifest_cache: the pair returned by
+    classify_all_service_roles(). Pass both to skip recomputing the
+    classification (and re-fetching every ambiguous package.json);
+    pass neither to have it computed here, exactly as before.
+    """
     repo_context = ""
     fetched_paths, failed_paths = [], []
-    service_roles, manifest_cache = classify_all_service_roles(owner, repo, tree, token=token)
+
+    if service_roles is None or manifest_cache is None:
+        roles, cache = classify_all_service_roles(owner, repo, tree, token=token)
+        service_roles = service_roles if service_roles is not None else roles
+        manifest_cache = manifest_cache if manifest_cache is not None else cache
+
     files_to_fetch, source_samples = select_files(tree, service_roles)
     auth_evidence_paths = set(scan_auth_evidence_files(tree))
     for item in files_to_fetch:
@@ -224,7 +243,9 @@ def build_context(owner: str, repo: str, tree: list[dict], token: str | None = N
         # Reuse content already fetched during role classification instead
         # of hitting the GitHub API for the same manifest twice.
         content = manifest_cache.get(path)
-        if content is None:
+        if content is not None:
+            content = content[:max_size]  # cache was fetched at MAX_FILE_SIZE
+        else:
             content = fetch_file_content(owner, repo, path, max_size=max_size, token=token)
         if content is None:
             failed_paths.append(item["path"])

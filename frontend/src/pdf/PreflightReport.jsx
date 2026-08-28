@@ -45,7 +45,7 @@ const C = {
   textMid:  '#374151',
   textMut:  '#6b7280',
   textSub:  '#4b5563',
-  ink400:   '#5c6a88',
+  ink300:   '#8794ae',
   red:      '#b91c1c',   redBg:  '#fee2e2', redBd:  '#ef4444',
   orange:   '#c2410c',   orBg:   '#ffedd5', orBd:   '#f97316',
   yellow:   '#a16207',   ylBg:   '#fef9c3', ylBd:   '#eab308',
@@ -427,7 +427,7 @@ export default function PreflightReport({ data, meta = {} }) {
           <View style={s.scoreRow}>
             <ScoreRing score={score} />
             <View style={s.scoreRight}>
-              <Text style={s.repoName}>{d.repo || ''}<Text style={{ color: C.ink400, display: stack.scanned_service ? 'inline' : 'none' }}>/{stack.scanned_service || ''}</Text></Text>
+              <Text style={s.repoName}>{d.repo || ''}<Text style={{ color: C.ink300, display: stack.scanned_service ? 'inline' : 'none' }}>/{stack.scanned_service || ''}</Text></Text>
               <Text style={s.summaryText}>{d.summary || ''}</Text>
               <View style={s.pillRow}>
                 {pillData.map(([label, val]) => (
