@@ -1,8 +1,12 @@
 from dotenv import load_dotenv, find_dotenv
 load_dotenv(find_dotenv())
 
-from helpers.ai import *
-from helpers.credits import *
+from helpers.ai import (parse_github_url, fetch_tree, detect_vendored_dirs,
+                        strip_vendored, build_context, scan_credential_files,
+                        scan_committed_env_files, classify_all_service_roles,
+                        call_llm, compute_missing_configs, gitignore_issue,
+                        gitignore_fix, count_analyzable_files, SOURCE_CODE_EXTENSIONS)
+from helpers.credits import get_remaining_tries, decrement_tries
 import json
 import requests
 from rq import get_current_job

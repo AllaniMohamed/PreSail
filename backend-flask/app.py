@@ -1,8 +1,9 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from helpers.ai import *
-from helpers.credits import *
+from helpers.ai import (parse_github_url, is_in_cooldown, set_cooldown,
+                        SUCCESS_COOLDOWN_SECONDS, FAILURE_COOLDOWN_SECONDS)
+from helpers.credits import get_remaining_tries
 import os
 import redis
 from rq import Queue
