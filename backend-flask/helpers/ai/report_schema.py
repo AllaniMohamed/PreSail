@@ -42,6 +42,7 @@ def validate_report(raw_report: dict) -> dict:
         elif key == "detected_stack":
             src = val if isinstance(val, dict) else {}
             components_src = src.get("components")
+            sibling_src = src.get("sibling_services")
             out[key] = {
                 "language": _as_str_or_none(src.get("language")),
                 "framework": _as_str_or_none(src.get("framework")),
@@ -49,6 +50,9 @@ def validate_report(raw_report: dict) -> dict:
                 "deploy_target": _as_str_or_none(src.get("deploy_target")),
                 "architecture": _as_str_or_none(src.get("architecture")),
                 "scanned_service": _as_str_or_none(src.get("scanned_service")),
+                # Other service dirs detected in the repo but not covered by
+                # this run -- only meaningful when scanned_service is set.
+                "sibling_services": sibling_src if isinstance(sibling_src, list) else [],
                 "components": components_src if isinstance(components_src, dict) else {},
             }
 

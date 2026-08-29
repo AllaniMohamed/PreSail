@@ -1,9 +1,9 @@
 """helpers.ai — package version of the old monolithic ai.py."""
-"""helpers.ai — package version of the old monolithic ai.py."""
 
 from .config import (OPENROUTER_API_KEY, OPENROUTER_MODELS, OPENROUTER_RPM_BUDGET,
                      SUCCESS_COOLDOWN_SECONDS, FAILURE_COOLDOWN_SECONDS,
-                     MAX_FILE_SIZE, SOURCE_SAMPLE_MAX_CHARS, MAX_TOTAL_CONTEXT)
+                     MAX_FILE_SIZE, SOURCE_SAMPLE_MAX_CHARS, MAX_TOTAL_CONTEXT,
+                     SCAN_JOB_TIMEOUT_SECONDS, SCAN_RESULT_TTL_SECONDS)
 from .limits import throttle_openrouter, is_in_cooldown, set_cooldown
 from .trees import (LANGUAGE_EXTENSIONS, IGNORED_DIR_SEGMENTS, SOURCE_CODE_EXTENSIONS,
                     EXISTENCE_ONLY_FILES, is_vendored_path, detect_vendored_dirs,
@@ -12,7 +12,8 @@ from .trees import (LANGUAGE_EXTENSIONS, IGNORED_DIR_SEGMENTS, SOURCE_CODE_EXTEN
 from .github import parse_github_url, gh_headers, fetch_tree, fetch_file_content
 from .services import (SERVICE_MANIFESTS, detect_service_dirs, detect_architecture,
                        identify_scanned_service, detect_stack_by_service,
-                       classify_service_role, classify_all_service_roles)
+                       classify_service_role, classify_all_service_roles,
+                       scope_tree_to_service, list_scannable_services)
 from .file_selection import (PRIORITY_FILES, is_priority, select_files,
                              build_context, context_file_paths)
 from .scanning import (scan_committed_env_files, scan_credential_files,

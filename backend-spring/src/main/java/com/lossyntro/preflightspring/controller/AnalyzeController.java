@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -47,7 +48,10 @@ public class AnalyzeController {
         User user = userRepository.findByGithubId(Long.valueOf(principal.getName()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
-        if(creditService.getRemaining(user.getId()) <= 0){
+        // getRemaining() can return null (unlimited) -- unboxing it straight
+        // into <= 0 below would NPE for those accounts. Null-safe check.
+        Integer remaining = creditService.getRemaining(user.getId());
+        if (remaining != null && remaining <= 0){
             throw new InsufficientCreditsException();
         }
 
@@ -55,11 +59,24 @@ public class AnalyzeController {
         headers.set("X-Internal-Key", internalApiKey);
         headers.setContentType(MediaType.APPLICATION_JSON);
 
-        Map<String, Object> payload = Map.of(
-                "repo_url", body.get("repo_url"),
-                "user_key", user.getId().toString(),
-                "github_token", tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted())
-        );
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("repo_url", body.get("repo_url"));
+        payload.put("user_key", user.getId().toString());
+        payload.put("github_token", tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted()));
+        // Both optional: absent for the single-service/monolithic path
+        // (unchanged legacy behavior). When present, they came from a prior
+        // /scan call -- scan_job_id lets Flask reuse that scan's cached tree
+        // instead of refetching from GitHub, and service_dir is the service
+        // the user picked from the menu. service_dir="" (repo root) is a
+        // deliberate choice, distinct from "not provided", so this checks
+        // containsKey rather than null -- an explicit JSON null degrades
+        // harmlessly to the same "don't scope" behavior on the Flask side.
+        if (body.get("scan_job_id") != null) {
+            payload.put("scan_job_id", body.get("scan_job_id"));
+        }
+        if (body.containsKey("service_dir")) {
+            payload.put("service_dir", body.get("service_dir"));
+        }
         try {
             ResponseEntity<Map> resp = restTemplate().postForEntity(
                     flaskBaseUrl + "/api/analyze", new HttpEntity<>(payload, headers), Map.class);

@@ -15,6 +15,14 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   // so it can't be raced the way the state can.
   const analyzingRef = useRef(false);
 
+  // Microservices picker. null = not showing. Set once /scan comes back
+  // with microservices: true; cleared on Cancel or once Continue hands off
+  // to runAnalyze. isAnalyzing/analyzingRef stay true the whole time the
+  // picker is open -- the flow is paused, not finished, so the top Analyze
+  // button stays disabled until Continue or Cancel resolves it.
+  const [picker, setPicker] = useState(null); // { repoUrl, scanJobId, services, suggested }
+  const [selectedService, setSelectedService] = useState('');
+
   function setStep(name, state) {
     const el = document.getElementById(`step-${name}`);
     if (!el) return;
@@ -49,25 +57,25 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     setIsAnalyzing(false);
   }
 
-  // Polls /api/analyze/status/<job_id> every 5s. 202 means still queued/running
-  // and keeps polling; 200 means the job finished with a valid report; any
-  // other status means the job finished with an error (or the request itself failed).
-  async function pollJobStatus(jobId, retriesLeft = 3) {
+  // Polls any /api/*/status/<job_id> endpoint every 5s -- shared by /scan
+  // and /analyze, which both return the same 202-keep-polling / 200-done /
+  // other-real-error shape. Resolves with the parsed body on success,
+  // throws on real failure. Awaitable (rather than the old setTimeout +
+  // component-state-mutating callback chain) because the flow now has to
+  // sequence two of these back to back: scan, then -- once the user has
+  // picked a service, if there was a choice to make -- analyze.
+  async function pollJobStatus(path, retriesLeft = 3) {
     let res;
     try {
-      res = await fetch(`/api/analyze/status/${jobId}`, {
-        method: 'GET',
-        credentials: 'include',
-      });
+      res = await fetch(path, { method: 'GET', credentials: 'include' });
     } catch (err) {
       // fetch() itself threw -- a network/tunnel blip, not a response from
-      // our own backend. Retry before giving up on the whole analysis.
+      // our own backend. Retry before giving up on the whole flow.
       if (retriesLeft > 0) {
-        setTimeout(() => pollJobStatus(jobId, retriesLeft - 1), POLL_INTERVAL_MS);
-        return;
+        await delay(POLL_INTERVAL_MS);
+        return pollJobStatus(path, retriesLeft - 1);
       }
-      failStep('Lost connection while checking analysis status.');
-      return;
+      throw new Error('Lost connection while checking status.');
     }
 
     let parsed;
@@ -77,30 +85,65 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
       // A non-JSON body (an HTML Bad Gateway page, etc) means something in
       // front of our app served this, not our app -- also transient.
       if (retriesLeft > 0) {
-        setTimeout(() => pollJobStatus(jobId, retriesLeft - 1), POLL_INTERVAL_MS);
-        return;
+        await delay(POLL_INTERVAL_MS);
+        return pollJobStatus(path, retriesLeft - 1);
       }
-      failStep(`Server returned non-JSON response (HTTP ${res.status}).`);
-      return;
+      throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
     }
 
     if (res.status === 202) {
-      setTimeout(() => pollJobStatus(jobId), POLL_INTERVAL_MS);  // full retry budget resets on real contact
-      return;
+      await delay(POLL_INTERVAL_MS);
+      return pollJobStatus(path); // full retry budget resets on real contact
     }
 
     if (!res.ok) {
       // A real, well-formed error body from our own backend -- the job
       // actually failed. Retrying won't change that, so fail immediately.
-      failStep(parsed.error || `Server error ${res.status}`);
-      return;
+      throw new Error(parsed.error || `Server error ${res.status}`);
     }
 
+    return parsed;
+  }
+
+  // Runs the actual /analyze phase: bundle -> analyze -> report. Shared by
+  // both the direct path (single-service/monolithic, no picker needed) and
+  // the post-picker path (Continue was clicked). scanJobId lets Flask reuse
+  // the tree /scan already fetched instead of hitting GitHub again;
+  // serviceDir is null for "don't scope" or a string (possibly "") for a
+  // deliberate service choice -- that distinction has to survive as-is,
+  // not get collapsed into a truthiness check.
+  async function runAnalyze(repoUrl, scanJobId, serviceDir) {
+    setStep('bundle', 'active');
+    await delay(400); // no distinct backend signal for this phase yet -- same beat as before
+    setStep('bundle', 'done'); setStep('analyze', 'active');
+
+    const body = { repo_url: repoUrl };
+    if (scanJobId) body.scan_job_id = scanJobId;
+    if (serviceDir !== null && serviceDir !== undefined) body.service_dir = serviceDir;
+
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    let queued;
+    try {
+      queued = await res.json();
+    } catch (_) {
+      throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
+    }
+    if (!res.ok) {
+      throw new Error(queued.error || `Server error ${res.status}`);
+    }
+
+    const report = await pollJobStatus(`/api/analyze/status/${queued.job_id}`);
     setStep('analyze', 'done'); setStep('report', 'active');
     await delay(300);
     setStep('report', 'done');
 
-    setReportData(parsed);
+    setReportData(report);
     analyzingRef.current = false;
     setIsAnalyzing(false);
     if (getCredits() != null) onCreditsUpdate?.(getCredits() - 1);
@@ -114,44 +157,83 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     analyzingRef.current = true;
     setIsAnalyzing(true);
     setReportData(null);
+    setPicker(null);
 
     document.getElementById('errorBox').style.display = 'none';
     document.getElementById('pipeline').style.display = 'flex';
     resetPipeline();
 
-    // Animate the pre-request steps while the job gets queued
+    // "fetch" and "detect" now track the real /scan call + poll (GitHub
+    // tree fetch, then architecture detection) instead of a decorative
+    // fixed delay -- /scan does exactly that work, for real, before
+    // /analyze ever gets a chance to run.
     setStep('fetch', 'active');
-    await delay(600);
-    setStep('fetch', 'done'); setStep('detect', 'active');
-    await delay(600);
-    setStep('detect', 'done'); setStep('bundle', 'active');
-    await delay(400);
-    setStep('bundle', 'done'); setStep('analyze', 'active');
 
     try {
-      const res = await fetch('/api/analyze', {
+      const scanRes = await fetch('/api/scan', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ repo_url: url }),
       });
 
-      let parsed;
+      let scanQueued;
       try {
-        parsed = await res.json();
+        scanQueued = await scanRes.json();
       } catch (_) {
-        throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
+        throw new Error(`Server returned non-JSON response (HTTP ${scanRes.status}).`);
+      }
+      if (!scanRes.ok) {
+        throw new Error(scanQueued.error || `Server error ${scanRes.status}`);
       }
 
-      if (!res.ok) {
-        throw new Error(parsed.error || `Server error ${res.status}`);
+      const scanResult = await pollJobStatus(`/api/scan/status/${scanQueued.job_id}`);
+      setStep('fetch', 'done'); setStep('detect', 'active');
+      await delay(300);
+      setStep('detect', 'done');
+
+      if (scanResult.microservices) {
+        // Pause here -- nothing downstream runs and no credit is spent
+        // until the user picks a service and clicks Continue. Cancel just
+        // resets the flow below, which is what makes Cancel free "for
+        // free" rather than needing special-case handling.
+        const suggested = scanResult.suggested ?? (scanResult.services?.[0]?.path ?? '');
+        setPicker({
+          repoUrl: url,
+          scanJobId: scanResult.scan_job_id,
+          services: scanResult.services || [],
+          suggested,
+        });
+        setSelectedService(suggested);
+        return;
       }
 
-      // parsed = { job_id, status: "queued" }
-      pollJobStatus(parsed.job_id);
+      // Single-service / monolithic -- no choice to make, proceed straight
+      // through with the tree /scan already fetched.
+      await runAnalyze(url, scanResult.scan_job_id, null);
     } catch (err) {
       failStep(err.message);
     }
+  }
+
+  async function handleContinuePicker() {
+    if (!picker) return;
+    const { repoUrl, scanJobId } = picker;
+    setPicker(null);
+    try {
+      await runAnalyze(repoUrl, scanJobId, selectedService);
+    } catch (err) {
+      failStep(err.message);
+    }
+  }
+
+  function handleCancelPicker() {
+    setPicker(null);
+    setSelectedService('');
+    analyzingRef.current = false;
+    setIsAnalyzing(false);
+    document.getElementById('pipeline').style.display = 'none';
+    resetPipeline();
   }
 
   // Animate the SVG ring whenever reportData changes
@@ -248,6 +330,50 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
       </div>
 
       <div className="error-box" id="errorBox"></div>
+
+      {picker && (
+        <section className="card service-picker" id="servicePicker" style={{ maxWidth: '720px', margin: '0 auto 1.5rem' }}>
+          <div className="card-title">Choose a service to scan</div>
+          <p style={{ color: 'var(--ink-400)', marginTop: '-0.25rem' }}>
+            We detected a microservices architecture in <b>{picker.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</b>.
+            Scanning multiple services at once isn't supported yet — pick one to analyze. This won't use a credit unless you continue.
+          </p>
+          <div className="service-picker__list" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', margin: '1rem 0' }}>
+            {picker.services.map(svc => (
+              <label
+                key={svc.path || '__root__'}
+                className="service-picker__option"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '0.75rem',
+                  padding: '0.6rem 0.85rem', borderRadius: '8px',
+                  border: `1px solid ${selectedService === svc.path ? 'var(--brand-500, var(--green))' : 'var(--ink-200)'}`,
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="radio"
+                  name="serviceDir"
+                  value={svc.path}
+                  checked={selectedService === svc.path}
+                  onChange={() => setSelectedService(svc.path)}
+                />
+                <span style={{ fontFamily: 'var(--mono)' }}>{svc.path || '/ (root)'}</span>
+                <span style={{ marginLeft: 'auto', color: 'var(--ink-400)', fontSize: '0.85em' }}>
+                  {Utils.cleanCapitalize(svc.language || 'unknown')} · {svc.role}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <button className="btn-analyze btn-analyze--primary" onClick={handleContinuePicker} style={{ fontFamily: 'var(--mono)' }}>
+              Continue →
+            </button>
+            <button className="btn-analyze" onClick={handleCancelPicker} style={{ fontFamily: 'var(--mono)' }}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
 
       {reportData && (
         <div className="report" id="report" style={{ display: 'flex' }}>
