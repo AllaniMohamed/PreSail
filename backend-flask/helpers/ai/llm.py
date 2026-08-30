@@ -62,7 +62,8 @@ def extract_framework_version(repo_context: str) -> str | None:
 
 def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
              env_files: list[str] | None = None, service_roles: dict[str, str] | None = None,
-             scanned_service: str | None = None, all_service_dirs: list[str] | None = None) -> dict:
+             scanned_service: str | None = None, all_service_dirs: list[str] | None = None,
+             architecture: str | None = None) -> dict:
     if not OPENROUTER_API_KEY:
         raise ValueError("OPENROUTER_API_KEY env var is not set")
 
@@ -503,12 +504,17 @@ scanned files."
     }
 
     # Determine architecture and which service this report covers. When the
-    # caller (tasks.run_analysis) already knows the service -- the user
-    # picked it explicitly via /scan's picker -- that choice always wins.
-    # identify_scanned_service is only a fallback for callers that skip the
-    # /scan step entirely (or a pre-existing job queued before this field
-    # existed), so a Microservices repo never silently ends up unlabeled.
-    architecture = detect_architecture(tree)
+    # caller (tasks.run_analysis) already scoped `tree` down to one service,
+    # it MUST also pass the pre-scoping architecture here -- detect_architecture(tree)
+    # on an already-scoped tree looks exactly like a real single-service repo
+    # (that's the whole point of scoping) and would silently reclassify a
+    # Microservices repo as Single-Service/Monolithic, which is precisely the
+    # bug this override exists to prevent. Falls back to detecting from
+    # `tree` only for callers that never scoped it (tree is still the full
+    # repo there, so it's accurate). Every valid architecture value is a
+    # non-empty string, so `or` is safe here -- unlike scanned_service/
+    # service_dir, there's no legitimate falsy override value to lose.
+    architecture = architecture or detect_architecture(tree)
     if scanned_service is None and architecture == "Microservices":
         scanned_service = identify_scanned_service(tree, service_roles)
 

@@ -156,6 +156,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
 
     analyzingRef.current = true;
     setIsAnalyzing(true);
+    setSelectedService('');
     setReportData(null);
     setPicker(null);
 
@@ -332,7 +333,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
       <div className="error-box" id="errorBox"></div>
 
       {picker && (
-        <section className="card service-picker" id="servicePicker" style={{ maxWidth: '720px', margin: '0 auto 1.5rem' }}>
+        <section className="card service-picker" id="servicePicker" style={{ maxWidth: '60rem', margin: '0 auto 1.5rem' }}>
           <div className="card-title">Choose a service to scan</div>
           <p style={{ color: 'var(--ink-400)', marginTop: '-0.25rem' }}>
             We detected a microservices architecture in <b>{picker.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</b>.
@@ -345,7 +346,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
                 className="service-picker__option"
                 style={{
                   display: 'flex', alignItems: 'center', gap: '0.75rem',
-                  padding: '0.6rem 0.85rem', borderRadius: '8px',
+                  padding: '0.4rem 0.85rem', borderRadius: '8px',
                   border: `1px solid ${selectedService === svc.path ? 'var(--brand-500, var(--green))' : 'var(--ink-200)'}`,
                   cursor: 'pointer',
                 }}
@@ -364,11 +365,11 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
               </label>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'end' }}>
             <button className="btn-analyze btn-analyze--primary" onClick={handleContinuePicker} style={{ fontFamily: 'var(--mono)' }}>
               Continue →
             </button>
-            <button className="btn-analyze" onClick={handleCancelPicker} style={{ fontFamily: 'var(--mono)' }}>
+            <button className="btn-analyze" onClick={handleCancelPicker} style={{ fontFamily: 'var(--mono)', backgroundColor: 'var(--signal-danger) !important'  }}>
               Cancel
             </button>
           </div>

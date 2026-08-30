@@ -196,12 +196,22 @@ def run_analysis(repo_url, user_key, github_token=None, scan_job_id=None, servic
     # /scan's menu. None means "don't scope" (legacy single-service /
     # monolithic path); "" is a valid choice (the repo root is the service).
     pre_scope_file_count = len(tree)
-    # Captured before scoping so llm.py can still report sibling services --
-    # after scope_tree_to_service runs, their manifests are gone from `tree`
-    # by design, so detect_service_dirs(tree) alone can no longer see them.
+    # all_service_dirs and architecture are BOTH captured here, before
+    # scoping, for the same reason: once scope_tree_to_service runs, other
+    # services' manifests are gone from `tree` by design, so re-deriving
+    # either one from the (now scoped) tree afterward is wrong -- a
+    # single-service slice of a microservices repo looks exactly like a
+    # real single-service repo to detect_architecture, and it'll silently
+    # reclassify as Single-Service/Monolithic, dropping every "this is a
+    # microservice" narrative, the sibling-service note, and the dockerfile
+    # attribution comment downstream (all gated on architecture ==
+    # "Microservices"). This bit us once already for sibling_services --
+    # same root cause, same fix shape.
     all_service_dirs = None
+    architecture = None
     if service_dir is not None:
         all_service_dirs = detect_service_dirs(tree)
+        architecture = detect_architecture(tree)
         tree = scope_tree_to_service(tree, all_service_dirs, service_dir)
         if not tree:
             return {"ok": False, "status_code": 400, "error": "No files found for the selected service"}
@@ -226,7 +236,8 @@ def run_analysis(repo_url, user_key, github_token=None, scan_job_id=None, servic
     try:
         report = call_llm(repo_context, tree, credential_files=credential_files,
                           env_files=env_files, service_roles=service_roles,
-                          scanned_service=service_dir, all_service_dirs=all_service_dirs)
+                          scanned_service=service_dir, all_service_dirs=all_service_dirs,
+                          architecture=architecture)
         report["missing_configs"] = compute_missing_configs(tree)
     except requests.ConnectionError:
         return {"ok": False, "status_code": 503, "error": "Check your internet connection."}
