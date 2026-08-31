@@ -117,6 +117,45 @@ def classify_all_service_roles(
 
     return roles, manifest_cache
 
+def scope_tree_to_service(tree: list[dict], service_dirs: list[str], chosen_dir: str) -> list[dict]:
+    """Filter `tree` down to the files that matter for analyzing a single
+    chosen service in a multi-service repo: the service's own files, plus
+    any repo-root file that isn't owned by ANY detected service dir.
+
+    That second bucket is deliberate, not an accident of `_assign_service_dir`
+    defaulting to "" -- root-level docker-compose.yml, shared CI workflows,
+    top-level READMEs, etc. describe how the chosen service is actually
+    wired into and deployed alongside its siblings, which matters for a
+    deployability verdict even though those files aren't "inside" the
+    service directory itself. Files that belong to a *different* service
+    dir are excluded either way.
+
+    chosen_dir="" (repo root is itself the service) degenerates to just
+    that root-owned bucket, same as the no-scoping case.
+    """
+    return [
+        item for item in tree
+        if _assign_service_dir(item["path"], service_dirs) in (chosen_dir, "")
+    ]
+
+def list_scannable_services(tree: list[dict], service_roles: dict[str, str]) -> list[dict]:
+    """Build the picker list for a detected microservices repo: every
+    non-frontend service dir with its role and dominant language, for the
+    frontend's "which service do you want to scan" menu. Frontend-classified
+    dirs are excluded here for the same reason they're excluded from
+    identify_scanned_service and from source sampling -- Preflight scores
+    backend deployability, not frontend code."""
+    stacks = detect_stack_by_service(tree)
+    return [
+        {
+            "path": d,
+            "role": service_roles.get(d, "unknown"),
+            "language": stacks.get(d or "root", "unknown"),
+        }
+        for d in detect_service_dirs(tree)
+        if service_roles.get(d) != "frontend"
+    ]
+
 def detect_service_dirs(tree: list[dict]) -> list[str]:
     """Directories containing their own dependency manifest -- treated as
     independent services. Root-level manifest = "" (repo-root service)."""

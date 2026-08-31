@@ -71,6 +71,23 @@ services:
       - internal-network
     deploy:
       replicas: 4
+  
+  scan-worker:
+    build:
+      context: ./backend-flask
+    command: ["rq", "worker", "scan", "--url", "redis://redis:6379/0"]
+    env_file:
+      - .env.flask
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - internal-network
+    deploy:
+      replicas: 2
 
   frontend:
     container_name: preflight-frontend

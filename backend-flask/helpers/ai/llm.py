@@ -4,7 +4,8 @@ from .config import OPENROUTER_API_KEY, OPENROUTER_MODELS, MAX_TOKENS_CEILING, O
 from .limits import throttle_openrouter
 from .json_extraction import extract_json_object
 from .report_schema import validate_report
-from .services import detect_architecture, detect_stack_by_service, identify_scanned_service
+from .services import (detect_architecture, detect_stack_by_service,
+                       identify_scanned_service, detect_service_dirs)
 from .scanning import scan_hardcoded_secrets_in_context, scan_auth_config_files, scan_auth_evidence_files
 from .file_selection import context_file_paths
 from .trees import detect_language_from_tree
@@ -60,7 +61,9 @@ def extract_framework_version(repo_context: str) -> str | None:
     return None
 
 def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | None = None,
-             env_files: list[str] | None = None, service_roles: dict[str, str] | None = None) -> dict:
+             env_files: list[str] | None = None, service_roles: dict[str, str] | None = None,
+             scanned_service: str | None = None, all_service_dirs: list[str] | None = None,
+             architecture: str | None = None) -> dict:
     if not OPENROUTER_API_KEY:
         raise ValueError("OPENROUTER_API_KEY env var is not set")
 
@@ -500,31 +503,65 @@ scanned files."
         "summary": flat_str("summary") or "",
     }
 
-    # Determine architecture and scanned service
-    architecture = detect_architecture(tree)
-    scanned_service = identify_scanned_service(tree, service_roles)
+    # Determine architecture and which service this report covers. When the
+    # caller (tasks.run_analysis) already scoped `tree` down to one service,
+    # it MUST also pass the pre-scoping architecture here -- detect_architecture(tree)
+    # on an already-scoped tree looks exactly like a real single-service repo
+    # (that's the whole point of scoping) and would silently reclassify a
+    # Microservices repo as Single-Service/Monolithic, which is precisely the
+    # bug this override exists to prevent. Falls back to detecting from
+    # `tree` only for callers that never scoped it (tree is still the full
+    # repo there, so it's accurate). Every valid architecture value is a
+    # non-empty string, so `or` is safe here -- unlike scanned_service/
+    # service_dir, there's no legitimate falsy override value to lose.
+    architecture = architecture or detect_architecture(tree)
+    if scanned_service is None and architecture == "Microservices":
+        scanned_service = identify_scanned_service(tree, service_roles)
+
+    # Sibling services excluded from this run. Computed once, from
+    # all_service_dirs when the caller provided it (the pre-scoping list,
+    # captured by tasks.run_analysis before scope_tree_to_service strips
+    # other services' files out of `tree`) -- falling back to
+    # detect_service_dirs(tree) only for callers that never scoped the tree
+    # in the first place (tree is still the full repo there, so it's accurate).
+    is_scanned_microservice = architecture == "Microservices" and scanned_service is not None
+    sibling_services = []
+    if is_scanned_microservice:
+        service_dir_source = all_service_dirs if all_service_dirs is not None else detect_service_dirs(tree)
+        sibling_services = [d for d in service_dir_source if d != scanned_service]
 
     # Add architecture to detected_stack
     if "detected_stack" not in raw_report:
         raw_report["detected_stack"] = {}
     raw_report["detected_stack"]["architecture"] = architecture
-    if architecture == "Microservices" and scanned_service is not None:
+    if is_scanned_microservice:
         raw_report["detected_stack"]["scanned_service"] = scanned_service
+        if sibling_services:
+            raw_report["detected_stack"]["sibling_services"] = sibling_services
 
-    # Enhance summary with microservice awareness
-    if architecture == "Microservices" and scanned_service is not None:
+    # Enhance summary with microservice awareness. Root-level files (compose,
+    # shared CI, top-level README) are included in this service's context by
+    # design (see scope_tree_to_service), so the narrative should read as a
+    # deliberate, scoped analysis -- not an apology for missing coverage.
+    if is_scanned_microservice:
         service_display = scanned_service or "root"
+        note = (
+            f"This repository uses a microservices architecture; this report "
+            f"covers the '{service_display}' service, including shared "
+            f"root-level configuration (orchestration, CI) relevant to how "
+            f"it's deployed alongside its sibling services."
+        )
+        if sibling_services:
+            note += f" Not covered by this run: {', '.join(sibling_services)}."
         if raw_report.get("summary"):
-            raw_report[
-                "summary"] += f"\n\nSince multi-service scans are not supported yet, this report is for: {service_display}"
+            raw_report["summary"] += f"\n\n{note}"
         else:
-            raw_report[
-                "summary"] = f"Since multi-service scans are not supported yet, this report is for: {service_display}"
+            raw_report["summary"] = note
 
     # Enhance dockerfile recommendation with service attribution
-    if raw_report.get("dockerfile_recommendation") and architecture == "Microservices" and scanned_service is not None:
+    if raw_report.get("dockerfile_recommendation") and is_scanned_microservice:
         service_display = scanned_service or "root"
         raw_report[
-            "dockerfile_recommendation"] += f"\n\n# Note: This Dockerfile is for '{service_display}'. Full microservice repo support is coming soon."
+            "dockerfile_recommendation"] += f"\n\n# Note: This Dockerfile is for the '{service_display}' service within this microservices repository."
 
     return validate_report(raw_report)
