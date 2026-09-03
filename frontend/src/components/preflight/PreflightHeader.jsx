@@ -1,23 +1,11 @@
 import logo_no_text_white from '@/assets/logo_no_text_white.svg'
 import logo_no_text from '@/assets/logo_no_text.svg'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom';
-
-const SunIcon = (props) => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-  </svg>
-);
-
-const MoonIcon = (props) => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
-  </svg>
-);
+import UserProfileTicket from '@/components/UserProfileTicket';
+import ThemeIcon from '@/components/ThemeIcon';
 
 function PreflightHeader({ user, theme, toggleTheme }) {
-  const location = useLocation();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -47,23 +35,9 @@ function PreflightHeader({ user, theme, toggleTheme }) {
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
-            {theme === 'dark' ? <MoonIcon /> : <SunIcon />}
+            <ThemeIcon theme={theme} width="20" height="20" />
         </button>
-        {user && (
-          <div className="app-header__user">
-            {user.avatarUrl && (
-              <img
-                src={user.avatarUrl}
-                alt={user.name}
-                className="app-header__avatar"
-              />
-            )}
-            <span className="app-header__username">{user.name}</span>
-            {user.credits != null && (
-              <span className="app-header__credits">{user.credits} 🪙</span>
-            )}
-          </div>
-        )}
+        {user && <UserProfileTicket user={user} />}
 
         <button className="app-header__logout" onClick={handleLogout}>
           Logout

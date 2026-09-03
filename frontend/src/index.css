@@ -116,8 +116,8 @@
 
 :root.light,
 .light {
-  --ink-950: #ffffff;
-  --ink-900: #f5f6fa;
+  --ink-950: #f7f9fc;
+  --ink-900: #f1f4f8;
   --ink-850: #ffffff;
   --ink-800: #ecedf3;
   --ink-700: #e0e2ea;
@@ -153,6 +153,13 @@
   --login-action-bg: rgba(255,255,255,.72);
   --login-tips-bg: rgba(236,239,245,.72);
   --login-tip-border: rgba(140,150,170,.25);
+}
+
+.light .user-profile-popover,
+:root.light .user-profile-popover {
+  box-shadow:
+    0 20px 50px rgba(31, 41, 55, 0.14),
+    0 4px 12px rgba(31, 41, 55, 0.08);
 }
 
 /* ─── Tailwind theme: expose tokens as utilities (bg-brand-500, text-ink-300,
@@ -416,19 +423,7 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 9px;
-}
-
-.app-header__user {
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 10px 5px 7px;
-  background: color-mix(in srgb, var(--foreground) 3%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  color: var(--text);
+  gap: 1rem;
 }
 
 .app-header__avatar {
@@ -660,6 +655,332 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
 .analyze-main .tag {
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+/* ─────────────────────────────────────────────
+   User profile hover card
+   ───────────────────────────────────────────── */
+
+.app-header__user {
+  min-height: 38px;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border-radius: 10px;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+  padding: 6px 10px;
+}
+
+.app-header__user-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Invisible bridge between trigger and popup */
+.app-header__user-wrapper::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+/* ─────────────────────────────────────────────
+   Trigger
+   ───────────────────────────────────────────── */
+
+.app-header__user:hover {
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.app-header__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.app-header__avatar--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--accent-color, #6d5dfc);
+  color: white;
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.app-header__username {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-header__credits {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+/* ─────────────────────────────────────────────
+   Popover
+   ───────────────────────────────────────────── */
+
+.user-profile-popover {
+  position: absolute;
+
+  top: calc(100% + 12px);
+  right: 0;
+
+  width: 320px;
+
+  padding: 20px;
+
+  border-radius: 16px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.08);
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transform: translateY(-8px) scale(0.98);
+  transform-origin: top right;
+
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s ease;
+
+  z-index: 500;
+}
+
+/* Show when hovering the user area */
+.app-header__user-wrapper:hover .user-profile-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+
+  transform: translateY(0) scale(1);
+}
+
+/* Small connector/arrow */
+.user-profile-popover::before {
+  content: "";
+
+  position: absolute;
+  top: -6px;
+  right: 28px;
+
+  width: 12px;
+  height: 12px;
+
+  background: var(--surface);
+
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+
+  transform: rotate(45deg);
+}
+
+/* ─────────────────────────────────────────────
+   Profile header
+   ───────────────────────────────────────────── */
+
+.user-profile-popover__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.user-profile-popover__avatar {
+  width: 58px;
+  height: 58px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+  flex-shrink: 0;
+}
+
+.user-profile-popover__avatar--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--accent);
+  color: #fff;
+
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.user-profile-popover__identity {
+  min-width: 0;
+}
+
+.user-profile-popover__name {
+  font-size: 18px;
+  font-weight: 700;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-popover__email {
+  margin-top: 4px;
+
+  font-size: 13px;
+  opacity: 0.6;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─────────────────────────────────────────────
+   Divider
+   ───────────────────────────────────────────── */
+
+.user-profile-popover__divider {
+  height: 1px;
+  margin: 0.7rem 0;
+
+  background: var(--border);
+}
+
+/* ─────────────────────────────────────────────
+   Details
+   ───────────────────────────────────────────── */
+
+.user-profile-popover__details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.user-profile-popover__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.3rem;
+
+  font-size: 14px;
+}
+
+.user-profile-popover__row span {
+  opacity: 0.65;
+}
+
+.user-profile-popover__row strong {
+  font-weight: 700;
+}
+
+/* ─────────────────────────────────────────────
+   Account button
+   ───────────────────────────────────────────── */
+
+.user-profile-popover__account {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 11px 12px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: var(--bg);
+  color: var(--text);
+
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.user-profile-popover__account:hover {
+  color: var(--bright);
+  border-color: var(--accent);
+  background: color-mix(
+    in srgb,
+    var(--accent) 7%,
+    var(--bg)
+  );
+
+  transform: translateY(-1px);
+}
+
+.user-profile-popover__account:active {
+  transform: translateY(0);
+}
+
+.user-profile-popover__account-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-profile-popover__github-icon {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+
+  color: var(--bright);
+
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.user-profile-popover__account:hover .user-profile-popover__github-icon {
+  color: var(--accent);
+  transform: scale(1.08);
+}
+
+.user-profile-popover__external-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+
+  color: var(--muted);
+
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.user-profile-popover__account:hover .user-profile-popover__external-icon {
+  color: var(--accent);
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
