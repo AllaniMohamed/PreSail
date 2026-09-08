@@ -29,7 +29,7 @@ function ProtectedRoute({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return;
+  if (loading) return <LoadingIndicatorCentered label="Checking your session..." />;
   return isAuthenticated ? children : <Navigate to="/" replace />;
 }
 
@@ -75,8 +75,6 @@ function App() {
 }
 
 function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
-  const location = useLocation();
-  const backgroundLocation = location.state?.backgroundLocation;
 
   return (
     <main>
@@ -102,21 +100,6 @@ function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
           } />
         </Route>
       </Routes>
-
-      {backgroundLocation && (
-        <Routes>
-          <Route path="/main/docs" element={
-            <Suspense fallback={<LoadingIndicatorCentered />}>
-              <DocsPanel />
-            </Suspense>
-          } />
-          <Route path="/main/changelog" element={
-            <Suspense fallback={<LoadingIndicatorCentered />}>
-              <ChangelogPanel />
-            </Suspense>
-          } />
-        </Routes>
-      )}
     </main>
   );
 }

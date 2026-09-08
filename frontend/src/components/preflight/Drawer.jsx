@@ -32,6 +32,8 @@ export default function Drawer({ isOpen, onClose, onExited, title, children }) {
       return () => cancelAnimationFrame(raf);
     }
 
+    if (!rendered) return;
+
     // Closing: play the exit transition before unmounting.
     setVisible(false);
     closeTimeout.current = window.setTimeout(() => {
