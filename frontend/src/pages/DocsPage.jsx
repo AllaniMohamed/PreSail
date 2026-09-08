@@ -28,9 +28,8 @@ function AccessSection() {
         <div>
             <h2 className="mkt-docs-h2">Access &amp; credits</h2>
             <p className="mkt-docs-p">
-                You sign in once with an access key and stay signed in for the session. Every key
-                carries a credit balance — one report per credit. Free keys come with three; paid
-                plans top the balance up monthly.
+                You sign in once with your Github account and stay signed in for the session. Each user
+                on first sign-in receives 3 free credits. Each analysis consumes 1 credit.
             </p>
         </div>
     );

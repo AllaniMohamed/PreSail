@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, useState, lazy, Suspense } from "react";
 import LandingPage from "./pages/LandingPage.jsx";
 import LandingLayout from "./layouts/LandingLayout.jsx";
@@ -69,31 +69,56 @@ function App() {
 
   return (
     <BrowserRouter>
-      <main>
-        <Routes>
-          <Route element={<LandingLayout theme={theme} toggleTheme={toggleTheme} />}>
-            <Route path="/" element={<LandingPage />} />
-            {/* <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} /> */}
-            <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
-          </Route>
-
-
-          <Route path="/main" element={
-            <ProtectedRoute>
-              <Suspense fallback={<LoadingIndicatorCentered />}>
-                <PreflightLayout user={user} theme={theme} toggleTheme={toggleTheme} />
-              </Suspense>
-            </ProtectedRoute>
-          }>
-            <Route index element={
-              <Suspense fallback={<LoadingIndicatorCentered />}>
-                <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} />
-              </Suspense>
-            } />
-          </Route>
-        </Routes>
-      </main>
+      <AppRoutes user={user} getCredits={getCredits} updateCredits={updateCredits} toggleTheme={toggleTheme} theme={theme} />
     </BrowserRouter>
   );
 }
+
+function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
+  const location = useLocation();
+  const backgroundLocation = location.state?.backgroundLocation;
+
+  return (
+    <main>
+      <Routes>
+        <Route element={<LandingLayout theme={theme} toggleTheme={toggleTheme} />}>
+          <Route path="/" element={<LandingPage />} />
+          {/* <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} /> */}
+          <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
+        </Route>
+
+
+        <Route path="/main" element={
+          <ProtectedRoute>
+            <Suspense fallback={<LoadingIndicatorCentered />}>
+              <PreflightLayout user={user} theme={theme} toggleTheme={toggleTheme} />
+            </Suspense>
+          </ProtectedRoute>
+        }>
+          <Route index element={
+            <Suspense fallback={<LoadingIndicatorCentered />}>
+              <AnalyzePage onCreditsUpdate={updateCredits} getCredits={getCredits} />
+            </Suspense>
+          } />
+        </Route>
+      </Routes>
+
+      {backgroundLocation && (
+        <Routes>
+          <Route path="/main/docs" element={
+            <Suspense fallback={<LoadingIndicatorCentered />}>
+              <DocsPanel />
+            </Suspense>
+          } />
+          <Route path="/main/changelog" element={
+            <Suspense fallback={<LoadingIndicatorCentered />}>
+              <ChangelogPanel />
+            </Suspense>
+          } />
+        </Routes>
+      )}
+    </main>
+  );
+}
+
 export default App;
