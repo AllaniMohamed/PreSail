@@ -42,6 +42,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
         aria-label="Docs"
       >
         <FileText aria-hidden="true" />
+        <span className="rail-tooltip" aria-hidden="true">Documentation</span>
       </button>
 
       <button
@@ -51,6 +52,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
         aria-label="Feedback"
       >
         <MessageSquarePlus aria-hidden="true" />
+        <span className="rail-tooltip" aria-hidden="true">Send Feedback</span>
       </button>
 
       <button
@@ -60,6 +62,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
         aria-label="What's new"
       >
         <Sparkles aria-hidden="true" />
+        <span className="rail-tooltip" aria-hidden="true">What's new</span>
       </button>
 
       <div className="utility-rail__divider" role="presentation" />
@@ -74,6 +77,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
         <Discord aria-hidden="true"
         style={{ width: 'calc(var(--svg-icon-size) + 4px) !important',
         height: 'calc(var(--svg-icon-size) + 4px) !important' }} />
+        <span className="rail-tooltip" aria-hidden="true">Join our Community</span>
       </a>
     </nav>
   );

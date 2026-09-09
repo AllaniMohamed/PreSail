@@ -67,6 +67,8 @@ export default function FeedbackDrawer({ onSubmitted }) {
           className="feedback-form__select"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
+          onFocus={(event) => event.target.classList.add('open')}
+          onBlur={(event) => event.target.classList.remove('open')}
         >
           {CATEGORIES.map((option) => (
             <option key={option.value} value={option.value}>
