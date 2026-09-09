@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Reveal from '@/components/Reveal.jsx';
 
 // Functional documentation only — no endpoints, examples or schema by design.
@@ -9,6 +9,16 @@ const SECTIONS = [
     { id: 'report', label: 'The report' },
     { id: 'limits', label: 'Limits' },
 ];
+
+const VALID_IDS = new Set(SECTIONS.map((s) => s.id));
+const DEFAULT_ID = SECTIONS[0].id; // 'overview'
+
+// Empty, malformed, or unrecognized hashes all fall back to overview — this
+// is the single place that decides what counts as a valid section.
+function readHashId() {
+    const raw = window.location.hash.replace('#', '');
+    return VALID_IDS.has(raw) ? raw : DEFAULT_ID;
+}
 
 function OverviewSection() {
     return (
@@ -44,7 +54,7 @@ function RunningSection() {
                     <b>Paste a public GitHub repository URL</b> and start the analysis.
                 </li>
                 <li>
-                    <b>Preflight reads the repository</b> — nothing is executed or modified.
+                    <b>Preflight reads the repository</b>, nothing is executed or modified.
                 </li>
                 <li>
                     <b>Inspects configuration, secrets hygiene, dependencies, build setup and runtime
@@ -88,7 +98,8 @@ function LimitsSection() {
         <div>
             <h2 className="mkt-docs-h2">Limits</h2>
             <p className="mkt-docs-p">
-                One analysis at a time per session. Credits are the only quota — when the balance
+                One analysis at a time per session, you can't run multiple analyses simultaneously.<br/>
+                Credits are the only quota, when the balance
                 reads zero, the tower stops answering until you top up.
             </p>
         </div>
@@ -104,8 +115,27 @@ const SECTION_COMPONENTS = {
 };
 
 export default function DocsPage() {
-    const [activeId, setActiveId] = useState(SECTIONS[0].id);
+    const [activeId, setActiveId] = useState(() => readHashId());
     const ActiveSection = SECTION_COMPONENTS[activeId];
+
+    // Keep activeId in sync with the hash — covers back/forward navigation
+    // and same-tab anchor jumps to /docs#section.
+    useEffect(() => {
+        function handleHashChange() {
+            setActiveId(readHashId());
+        }
+        window.addEventListener('hashchange', handleHashChange);
+        return () => window.removeEventListener('hashchange', handleHashChange);
+    }, []);
+
+    function selectSection(id) {
+        setActiveId(id);
+        // replaceState, not pushState — these are tabs, not distinct pages,
+        // so switching between them shouldn't fill up back-button history.
+        // Default section keeps the URL bare; others get an explicit hash.
+        const hash = id === DEFAULT_ID ? '' : `#${id}`;
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+    }
 
     return (
         <div className="mkt-section">
@@ -117,8 +147,8 @@ export default function DocsPage() {
                             key={id}
                             role="button"
                             tabIndex={0}
-                            onClick={() => setActiveId(id)}
-                            onKeyDown={(e) => (e.key === 'Enter' ? setActiveId(id) : null)}
+                            onClick={() => selectSection(id)}
+                            onKeyDown={(e) => (e.key === 'Enter' ? selectSection(id) : null)}
                             className={`mkt-docs-navitem${id === activeId ? ' active' : ''}`}
                             style={{ cursor: 'pointer' }}
                         >

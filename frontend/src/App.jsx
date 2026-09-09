@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, useState, lazy, Suspense } from "react";
 import LandingPage from "./pages/LandingPage.jsx";
 import LandingLayout from "./layouts/LandingLayout.jsx";
@@ -75,7 +75,6 @@ function App() {
 }
 
 function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
-
   return (
     <main>
       <Routes>

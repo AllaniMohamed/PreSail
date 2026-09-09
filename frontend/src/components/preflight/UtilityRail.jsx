@@ -1,48 +1,42 @@
 // Intended location: src/components/preflight/UtilityRail.jsx
-import { Link, useLocation } from 'react-router-dom';
+//
+// Plain buttons now, no <Link>/routing state — matches PreflightLayout's
+// activePanel state. Clicking the already-active icon closes it.
 import { FileText, Sparkles, MessageSquarePlus, MessageCircle } from 'lucide-react';
 
-// Feedback stays outside the router (see PreflightLayout) — it's transient
-// UI, never worth a shareable URL, so a plain useState toggle is enough.
-// Docs/Changelog go through backgroundLocation since they're worth deep-linking.
-export default function UtilityRail({ onOpenFeedback, feedbackOpen }) {
-  const location = useLocation();
-
-  // If we're already inside a panel, backgroundLocation is the true /main
-  // location underneath it — reuse it so hopping docs -> changelog doesn't
-  // nest backgrounds. Otherwise the current location becomes the background.
-  const backgroundLocation = location.state?.backgroundLocation || location;
-
-  const isRouteActive = (path) => location.pathname === path;
+export default function UtilityRail({ activePanel, onSelect }) {
+  function toggle(key) {
+    onSelect(activePanel === key ? null : key);
+  }
 
   return (
     <nav className="utility-rail" aria-label="Resources">
-      <Link
-        to="/main/docs"
-        state={{ backgroundLocation }}
-        className={`icon-btn${isRouteActive('/main/docs') ? ' icon-btn--active' : ''}`}
+      <button
+        type="button"
+        className={`icon-btn${activePanel === 'docs' ? ' icon-btn--active' : ''}`}
+        onClick={() => toggle('docs')}
         aria-label="Docs"
       >
         <FileText aria-hidden="true" />
-      </Link>
+      </button>
 
       <button
         type="button"
-        className={`icon-btn${feedbackOpen ? ' icon-btn--active' : ''}`}
-        onClick={onOpenFeedback}
+        className={`icon-btn${activePanel === 'feedback' ? ' icon-btn--active' : ''}`}
+        onClick={() => toggle('feedback')}
         aria-label="Feedback"
       >
         <MessageSquarePlus aria-hidden="true" />
       </button>
 
-      <Link
-        to="/main/changelog"
-        state={{ backgroundLocation }}
-        className={`icon-btn${isRouteActive('/main/changelog') ? ' icon-btn--active' : ''}`}
+      <button
+        type="button"
+        className={`icon-btn${activePanel === 'changelog' ? ' icon-btn--active' : ''}`}
+        onClick={() => toggle('changelog')}
         aria-label="What's new"
       >
         <Sparkles aria-hidden="true" />
-      </Link>
+      </button>
 
       <div className="utility-rail__divider" role="presentation" />
 
