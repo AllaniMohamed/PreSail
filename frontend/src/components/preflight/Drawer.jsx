@@ -28,10 +28,26 @@ export default function Drawer({ isOpen, onClose, onExited, title, children }) {
       setRendered(true);
       previouslyFocused.current = document.activeElement;
       document.body.style.overflow = 'hidden';
-      const raf = requestAnimationFrame(() => setVisible(true));
-      return () => cancelAnimationFrame(raf);
+
+      // Two rAFs, not one: the first just confirms the browser has painted
+      // the freshly-mounted, off-screen drawer. Only the rAF queued from
+      // *inside* that callback is guaranteed to land on the following
+      // frame — which is the one that actually gives the transform
+      // transition something to animate from. A single rAF here routinely
+      // gets coalesced into the same paint as the mount itself, so the
+      // drawer's first visible pixels are already the "open" state.
+      var raf2;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true));
+      });
+
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
     }
 
+    // This line must not be deleted since it prevents auto-redirects from /main to / .
     if (!rendered) return;
 
     // Closing: play the exit transition before unmounting.

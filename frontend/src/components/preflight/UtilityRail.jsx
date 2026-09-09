@@ -4,6 +4,8 @@
 // activePanel state. Clicking the already-active icon closes it.
 import { FileText, Sparkles, MessageSquarePlus } from 'lucide-react';
 
+const DISCORD_INVITE = 'https://discord.gg/qW4aDNt7MC';
+
 function Discord(props) {
   return (
     <svg
@@ -63,7 +65,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
       <div className="utility-rail__divider" role="presentation" />
 
       <a
-        href="https://discord.gg/your-invite"
+        href={DISCORD_INVITE}
         target="_blank"
         rel="noopener noreferrer"
         className="icon-btn"
