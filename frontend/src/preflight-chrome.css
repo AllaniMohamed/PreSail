@@ -217,7 +217,10 @@
 }
 
 .panel-nav-list__item {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 9px 10px;
   border-radius: 7px;
   font-size: 0.85rem;
@@ -234,6 +237,21 @@
 .panel-nav-list__item--active {
   color: var(--accent);
   background: rgba(11, 130, 249, .08);
+}
+
+.panel-nav-list__item-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+
+  color: var(--muted);
+
+  transition:
+    color 0.18s ease,
+}
+
+.panel-nav-list__item:hover .panel-nav-list__item-icon {
+  color: var(--text);
 }
 
 .panel-drawer__hint {
