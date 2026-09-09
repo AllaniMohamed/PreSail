@@ -1,21 +1,3 @@
-// Intended location: src/components/preflight/panels/ChangelogPanel.jsx
-//
-// Controller, shaped exactly like FeedbackPanel.jsx: plain isOpen/onClose
-// props, no routing involved.
-import Drawer from '../Drawer.jsx';
-
-export default function ChangelogPanel({ isOpen, onClose }) {
-  return (
-    <Drawer isOpen={isOpen} onClose={onClose} title="What's new">
-      <ChangelogContent />
-    </Drawer>
-  );
-}
-
-// Intended location: src/components/preflight/panels/ChangelogContent.jsx
-//
-// Placeholder entries below — swap for real release notes. Newest first.
-
 const ENTRIES = [
   {
     date: 'Sep 2026',
@@ -34,7 +16,7 @@ const ENTRIES = [
   },
 ];
 
-function ChangelogContent() {
+export default function ChangelogDrawer() {
   if (ENTRIES.length === 0) {
     return <p className="empty-state">Nothing to show yet.</p>;
   }

@@ -1,21 +1,3 @@
-// Intended location: src/components/preflight/panels/FeedbackPanel.jsx
-import Drawer from '../Drawer.jsx';
-
-export default function FeedbackPanel({ isOpen, onClose }) {
-  return (
-    <Drawer isOpen={isOpen} onClose={onClose} title="Feedback">
-      <FeedbackForm onSubmitted={onClose} />
-    </Drawer>
-  );
-}
-
-// Intended location: src/components/preflight/panels/FeedbackForm.jsx
-//
-// Posts to /api/feedback with credentials: 'include', matching the session-
-// cookie pattern already used for /api/auth/me — the backend associates the
-// feedback with whoever's logged in, so there's no separate email field.
-// The /api/feedback endpoint itself doesn't exist yet; this is the frontend
-// half.
 import { useState } from 'react';
 
 const CATEGORIES = [
@@ -24,7 +6,7 @@ const CATEGORIES = [
   { value: 'general', label: 'General feedback' },
 ];
 
-function FeedbackForm({ onSubmitted }) {
+export default function FeedbackDrawer({ onSubmitted }) {
   const [category, setCategory] = useState('general');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('idle'); // idle | submitting | sent | error

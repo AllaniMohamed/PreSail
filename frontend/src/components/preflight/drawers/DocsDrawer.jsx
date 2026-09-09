@@ -1,24 +1,3 @@
-// Intended location: src/components/preflight/panels/DocsPanel.jsx
-//
-// Controller, shaped exactly like FeedbackPanel.jsx: plain isOpen/onClose
-// props, no routing involved.
-import Drawer from '../Drawer.jsx';
-
-export default function DocsPanel({ isOpen, onClose }) {
-  return (
-    <Drawer isOpen={isOpen} onClose={onClose} title="Docs">
-      <DocsContent />
-    </Drawer>
-  );
-}
-
-// Intended location: src/components/preflight/panels/DocsContent.jsx
-//
-// This is the quick-reference surface for while someone's mid-analysis —
-// it links out to /docs (the full marketing docs page) rather than
-// duplicating that content. Update the hrefs/anchors as the real docs
-// page's section ids are finalized.
-
 const TOPICS = [
   { title: 'Overview', href: '/docs#overview' },
   { title: 'Access & credits', href: '/docs#access' },
@@ -27,7 +6,7 @@ const TOPICS = [
   { title: 'Limits', href: '/docs#limits' },
 ];
 
-function DocsContent() {
+export default function DocsDrawer() {
   return (
     <>
       <div className="panel-drawer__section-title">Quick reference</div>

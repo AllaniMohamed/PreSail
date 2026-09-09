@@ -5,6 +5,10 @@
    index.css — import this file AFTER index.css so the tokens are already set.
    ═══════════════════════════════════════════════════════════════════════════════ */
 
+:root{
+  --svg-icon-size: 18px;
+}
+
 /* ─── Shared icon button (rail buttons + drawer close) ─────────────────── */
 .icon-btn {
   display: inline-flex;
@@ -28,7 +32,10 @@
 
 .icon-btn:active { transform: translateY(1px); }
 
-.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn svg {
+  width: var(--svg-icon-size);
+  height: var(--svg-icon-size);
+}
 
 .icon-btn--active {
   color: var(--accent);
