@@ -118,11 +118,6 @@
   margin: 4px 0;
 }
 
-/* Reserve the rail's width so .analyze-main doesn't run under it. */
-@media (min-width: 821px) {
-  .analyze-main { padding-right: 64px; }
-}
-
 @media (max-width: 820px) {
   .utility-rail { display: none; }
 }
@@ -407,7 +402,7 @@
 /* ─── App footer ─────────────────────────────────────────────────────────
    Last child of .preflight-page's flex column. margin-top: auto pushes it
    to the bottom on short pages since .preflight-page is min-height: 100vh. ── */
-.app-footer {
+.preflight-footer {
   width: min(1120px, calc(100% - 48px));
   margin: auto auto 0;
   padding: 18px 0 24px;
@@ -420,26 +415,42 @@
   color: var(--muted);
 }
 
-.app-footer__brand { white-space: nowrap; }
-.app-footer__brand b { color: var(--text); font-weight: 600; }
+.preflight-footer__brand { white-space: nowrap; }
+.preflight-footer__brand b { color: var(--text); font-weight: 600; }
 
-.app-footer__links {
+.preflight-footer__badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(11, 130, 249, .10);
+  border: 1px solid rgba(11, 130, 249, .25);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.preflight-footer__links {
   display: flex;
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
 }
 
-.app-footer__links a {
+.preflight-footer__links a {
   color: var(--muted);
   text-decoration: none;
   transition: color .15s ease;
 }
 
-.app-footer__links a:hover { color: var(--bright); }
+.preflight-footer__links a:hover { color: var(--bright); }
 
 @media (max-width: 640px) {
-  .app-footer {
+  .preflight-footer {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;

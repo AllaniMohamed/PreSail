@@ -4,6 +4,7 @@ import { Switch, Case } from 'react-if';
 import PreflightHeader from '@/components/preflight/PreflightHeader.jsx';
 import UtilityRail from '@/components/preflight/UtilityRail.jsx';
 import Drawer from '@/components/preflight/Drawer.jsx';
+import PreflightFooter from '@/components/preflight/PreflightFooter.jsx';
 import '@/preflight-chrome.css';
 
 import DocsDrawer from '@/components/preflight/drawers/DocsDrawer.jsx';
@@ -37,6 +38,7 @@ export default function PreflightLayout({ user, theme, toggleTheme }) {
           </Case>
         </Switch>
       </Drawer>
+      <PreflightFooter />
     </div>
   );
 }
