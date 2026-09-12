@@ -1,6 +1,3 @@
-// Placeholders to swap in: the contact address, and /privacy + /terms once
-// those pages exist (needed before Lemon Squeezy goes live — most payment
-// processors expect visible Privacy/Terms links).
 export default function PreflightFooter() {
   const year = new Date().getFullYear();
 
@@ -14,6 +11,8 @@ export default function PreflightFooter() {
         <a href="mailto:contact@preflight.dpdns.org">Contact</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
+        <a href="/cookies">Cookies</a>
+        <a href="/refunds">Refunds</a>
       </div>
     </footer>
   );

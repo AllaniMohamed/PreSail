@@ -269,5 +269,5 @@ export default function TelemetryCanvas({ accent = '#0b82f9', speed = 1, classNa
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
   }, [accent, speed, theme]);
 
-  return <canvas ref={ref} className={className} />;
+  return <canvas ref={ref} className={className} aria-hidden="true" />;
 }

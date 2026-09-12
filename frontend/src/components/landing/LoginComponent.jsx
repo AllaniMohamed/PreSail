@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import '@/marketing.css';
 import logo_no_text_white from '@/assets/logo_no_text_white.svg';
 import logo_no_text from '@/assets/logo_no_text.svg';
 
 function LoginComponent({ onClose, theme }) { 
+  const modalRef = useRef(null);
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
@@ -19,8 +20,21 @@ function LoginComponent({ onClose, theme }) {
 
   // Prevent background scrolling when modal is open
   useEffect(() => {
+    modalRef.current?.querySelector('button, a')?.focus();
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab' || !modalRef.current) return;
+      const focusable = [...modalRef.current.querySelectorAll('button, a[href]')];
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -46,11 +60,11 @@ function LoginComponent({ onClose, theme }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="login-modal">
+      <div className="login-modal" ref={modalRef}>
         <div className="login-shell">
           <div className="login-topline">
             <div className="login-brand-mark" aria-hidden="true">
-              <img src={theme === 'dark' ? logo_no_text_white : logo_no_text} alt="Logo" />
+              <img src={theme === 'dark' ? logo_no_text_white : logo_no_text} alt="Preflight" />
             </div>
             <span className="login-kicker">BETA ACCESS</span>
             <button className="login-close" type="button" onClick={onClose} aria-label="Close sign in">
@@ -86,6 +100,10 @@ function LoginComponent({ onClose, theme }) {
               <span className="login-meta-dot" />
               <span>GITHUB OAUTH</span>
             </div>
+            <p className="login-legal-copy">
+              By continuing, you acknowledge the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+              GitHub permissions are shown on GitHub before authorization.
+            </p>
           </div>
 
           <div className="login-tips-card">

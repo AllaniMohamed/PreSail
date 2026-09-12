@@ -25,7 +25,7 @@ function OverviewSection() {
         <div>
             <h1 className="mkt-docs-h1">Overview</h1>
             <p className="mkt-docs-p" style={{ marginTop: 16, fontSize: '15.5px' }}>
-                Preflight inspects a public GitHub repository and returns a structured
+                Preflight inspects a GitHub repository you authorize and returns a structured
                 deployment-readiness report: a 0-100 score, a category breakdown, detected stack,
                 ranked issues, prioritized fixes, and a recommended Dockerfile. One check does the work.
             </p>
@@ -38,7 +38,7 @@ function AccessSection() {
         <div>
             <h2 className="mkt-docs-h2">Access &amp; credits</h2>
             <p className="mkt-docs-p">
-                You sign in once with your Github account and stay signed in for the session. Each user
+                You sign in once with your GitHub account and stay signed in for the session. Each user
                 on first sign-in receives 3 free credits. Each analysis consumes 1 credit.
             </p>
         </div>
@@ -51,7 +51,7 @@ function RunningSection() {
             <h2 className="mkt-docs-h2">Running a check</h2>
             <ol className="mkt-docs-ol">
                 <li>
-                    <b>Paste a public GitHub repository URL</b> and start the analysis.
+                    <b>Paste a GitHub repository URL</b> and start the analysis. Your GitHub authorization determines whether the repository is accessible.
                 </li>
                 <li>
                     <b>Preflight reads the repository</b>, nothing is executed or modified.
@@ -143,17 +143,15 @@ export default function DocsPage() {
                 <div className="mkt-docs-side">
                     <div className="mkt-docs-side-title">Documentation</div>
                     {SECTIONS.map(({ id, label }) => (
-                        <div
+                        <button
                             key={id}
-                            role="button"
-                            tabIndex={0}
+                            type="button"
                             onClick={() => selectSection(id)}
-                            onKeyDown={(e) => (e.key === 'Enter' ? selectSection(id) : null)}
                             className={`mkt-docs-navitem${id === activeId ? ' active' : ''}`}
-                            style={{ cursor: 'pointer' }}
+                            aria-current={id === activeId ? 'page' : undefined}
                         >
                             {label}
-                        </div>
+                        </button>
                     ))}
                 </div>
 

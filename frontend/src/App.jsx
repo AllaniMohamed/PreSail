@@ -3,6 +3,7 @@ import { useEffect, useState, lazy, Suspense } from "react";
 import LandingPage from "./pages/LandingPage.jsx";
 import LandingLayout from "./layouts/LandingLayout.jsx";
 import LoadingIndicator from "./components/LoadingIndicator.jsx";
+import LegalPage from './pages/LegalPage.jsx';
 
 const AnalyzePage = lazy(() => import('./pages/preflight/AnalyzePage.jsx'));
 const PreflightLayout = lazy(() => import('./layouts/PreflightLayout.jsx'));
@@ -82,6 +83,10 @@ function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
           <Route path="/" element={<LandingPage />} />
           {/* <Route path="/pricing" element={<Suspense fallback={<LoadingIndicatorCentered />}><PricingPage /></Suspense>} /> */}
           <Route path="/docs" element={<Suspense fallback={<LoadingIndicatorCentered />}><DocsPage /></Suspense>} />
+          <Route path="/privacy" element={<LegalPage />} />
+          <Route path="/terms" element={<LegalPage />} />
+          <Route path="/cookies" element={<LegalPage />} />
+          <Route path="/refunds" element={<LegalPage />} />
         </Route>
 
 

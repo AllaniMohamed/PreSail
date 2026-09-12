@@ -306,6 +306,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
         <h1>Is this repo ready to deploy?</h1>
         <p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>
         <div className="input-row">
+          <label className="sr-only" htmlFor="repoUrl">GitHub repository URL</label>
           <input id="repoUrl" className="url-input" type="text" onKeyDown={(e) => e.key === 'Enter' && analyze()} placeholder="https://github.com/owner/repo" />
           <button id="analyzeBtn" className="btn-analyze btn-analyze--primary" onClick={analyze} disabled={isAnalyzing} style={{ fontFamily: 'var(--mono)' }}>
             Analyze →

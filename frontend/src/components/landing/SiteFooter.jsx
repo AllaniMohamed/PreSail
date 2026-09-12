@@ -17,6 +17,10 @@ export default function SiteFooter({ theme }) {
           <Link to="/#how-it-works" className="mkt-footer-link">How it works</Link>
           {/* <Link to="/pricing" className="mkt-footer-link">Pricing</Link> */}
           <Link to="/docs" className="mkt-footer-link">Docs</Link>
+          <Link to="/privacy" className="mkt-footer-link">Privacy</Link>
+          <Link to="/terms" className="mkt-footer-link">Terms</Link>
+          <Link to="/cookies" className="mkt-footer-link">Cookies</Link>
+          <Link to="/refunds" className="mkt-footer-link">Refunds</Link>
         </div>
       </div>
     </div>

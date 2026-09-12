@@ -91,7 +91,9 @@ export default function HeroForm({ runPreflight }) {
   // so we just always render the animated value.
   return (
     <form className="mkt-hero-form" onSubmit={runPreflight}>
+      <label className="sr-only" htmlFor="hero-repo-example">GitHub repository URL</label>
       <input
+        id="hero-repo-example"
         readOnly
         className="mkt-input"
         value={animatedValue}

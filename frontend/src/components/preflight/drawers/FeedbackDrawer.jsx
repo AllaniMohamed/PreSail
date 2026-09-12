@@ -92,6 +92,7 @@ export default function FeedbackDrawer({ onSubmitted }) {
             if (error) setError('');
           }}
         />
+        <p className="feedback-form__hint">Please do not include passwords, access tokens, private code, or other sensitive information. See our <a href="/privacy">Privacy Policy</a>.</p>
         {error && <p className="feedback-form__error">{error}</p>}
       </div>
 

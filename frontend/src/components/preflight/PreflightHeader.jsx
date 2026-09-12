@@ -39,7 +39,7 @@ function PreflightHeader({ user, theme, toggleTheme }) {
         </button>
         {user && <UserProfileTicket user={user} />}
 
-        <button className="app-header__logout" onClick={handleLogout}>
+        <button type="button" className="app-header__logout" onClick={handleLogout}>
           Logout
         </button>
       </div>

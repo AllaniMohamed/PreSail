@@ -175,10 +175,9 @@ export default function LandingPage() {
                       src={DEMO_VIDEO.poster}
                       alt={`Demo: scanning ${SAMPLE_REPORT.repo}`}
                       className="mkt-demo-poster-img"
-                      onClick={playDemo}
                     />
-                    <div className="mkt-demo-poster-scrim" onClick={playDemo} />
-                    <button className="mkt-demo-play-btn" onClick={playDemo} aria-label="Play demo video">
+                    <div className="mkt-demo-poster-scrim" aria-hidden="true" />
+                    <button type="button" className="mkt-demo-play-btn" onClick={playDemo} aria-label="Play demo video">
                       <svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" /></svg>
                     </button>
                     <div className="mkt-demo-duration">{DEMO_VIDEO.duration}</div>

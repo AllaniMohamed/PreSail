@@ -30,6 +30,20 @@
 .mkt-input { flex: 1; min-width: 0; background: var(--ink-900); border: 1px solid var(--ink-700); border-radius: 8px; padding: 14px 16px; font-family: var(--mono); font-size: 14px; color: var(--ink-100); outline: none; transition: border-color .15s, box-shadow .15s; }
 .mkt-input::placeholder { color: var(--ink-500); }
 .mkt-input:focus { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(11,130,249,0.18); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.login-legal-copy { margin-top: 14px; font-size: 12px; line-height: 1.55; color: var(--ink-400); text-align: center; }
+.login-legal-copy a { color: var(--brand-400); text-decoration: underline; }
+.legal-page { padding: 88px 32px 120px; }
+.legal-page__content { width: 100%; max-width: 760px; }
+.legal-page__back { display: inline-block; margin-bottom: 38px; color: var(--ink-300); font-size: 13px; text-decoration: none; }
+.legal-page__back:hover, .legal-page__back:focus-visible { color: var(--ink-50); }
+.legal-page__intro { max-width: 720px; }
+.legal-page__nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 32px 0 54px; }
+.legal-page__nav a { padding: 8px 11px; border: 1px solid var(--ink-700); border-radius: 6px; color: var(--ink-300); font-size: 13px; text-decoration: none; }
+.legal-page__nav a.active, .legal-page__nav a:hover, .legal-page__nav a:focus-visible { border-color: var(--brand-500); color: var(--ink-50); }
+.legal-page__section { margin-top: 42px; }
+.legal-page__section .mkt-docs-h2 { font-size: 22px; }
+.mkt-docs-navitem { display: block; width: 100%; border: 0; background: transparent; text-align: left; font-family: var(--sans); }
 
 /* ── Scroll reveal ── */
 .mkt-reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
