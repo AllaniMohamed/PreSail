@@ -40,9 +40,11 @@ public class AuthController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         return ResponseEntity.ok(new CurrentLogin(
+                user.getGithubId(),
                 user.getName(),
                 user.getEmail(),
                 user.getAvatarUrl(),
+                user.getCreatedAt(),
                 user.getCredits()
         ));
     }

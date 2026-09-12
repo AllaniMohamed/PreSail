@@ -21,13 +21,17 @@ export default function Drawer({ isOpen, onClose, onExited, title, children }) {
   const drawerRef = useRef(null);
   const previouslyFocused = useRef(null);
   const closeTimeout = useRef(null);
+  const body = document.body;
+  const html = document.documentElement;
 
   useEffect(() => {
     if (isOpen) {
       clearTimeout(closeTimeout.current);
       setRendered(true);
       previouslyFocused.current = document.activeElement;
-      document.body.style.overflow = 'hidden';
+      
+      html.classList.add('drawer-open');
+      body.classList.add('drawer-open');
 
       // Two rAFs, not one: the first just confirms the browser has painted
       // the freshly-mounted, off-screen drawer. Only the rAF queued from
@@ -54,7 +58,8 @@ export default function Drawer({ isOpen, onClose, onExited, title, children }) {
     setVisible(false);
     closeTimeout.current = window.setTimeout(() => {
       setRendered(false);
-      document.body.style.overflow = '';
+      body.classList.remove('drawer-open');
+      html.classList.remove('drawer-open');
       if (previouslyFocused.current instanceof HTMLElement) {
         previouslyFocused.current.focus();
       }

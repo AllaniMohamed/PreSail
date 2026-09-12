@@ -950,19 +950,7 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
   gap: 10px;
 }
 
-.user-profile-popover__github-icon {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-
-  color: var(--bright);
-
-  transition:
-    color 0.18s ease,
-    transform 0.18s ease;
-}
-
-.user-profile-popover__account:hover .user-profile-popover__github-icon {
+.user-profile-popover__account:hover {
   color: var(--accent);
   transform: scale(1.08);
 }

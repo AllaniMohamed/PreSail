@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
+import { useOutletContext } from 'react-router-dom';
 import { pdf } from "@react-pdf/renderer"
 import PreflightReport from "@/pdf/PreflightReport.jsx";
 import Utils from "@/utils.js";
 
 function AnalyzePage({ onCreditsUpdate, getCredits }) {
   const STEPS = ['fetch', 'detect', 'bundle', 'analyze', 'report'];
+  const { setIsAnalyzingContext } = useOutletContext()
   const [reportData, setReportData] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   // isAnalyzing (state) drives the UI; this ref is the actual re-entrancy
@@ -55,6 +57,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     document.getElementById('errorBox').style.display = 'block';
     analyzingRef.current = false;
     setIsAnalyzing(false);
+    setIsAnalyzingContext(false);
   }
 
   // Polls any /api/*/status/<job_id> endpoint every 5s -- shared by /scan
@@ -146,6 +149,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     setReportData(report);
     analyzingRef.current = false;
     setIsAnalyzing(false);
+    setIsAnalyzingContext(false);
     if (getCredits() != null) onCreditsUpdate?.(getCredits() - 1);
   }
 
@@ -156,6 +160,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
 
     analyzingRef.current = true;
     setIsAnalyzing(true);
+    setIsAnalyzingContext(true);
     setSelectedService('');
     setReportData(null);
     setPicker(null);
@@ -233,6 +238,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     setSelectedService('');
     analyzingRef.current = false;
     setIsAnalyzing(false);
+    setIsAnalyzingContext(false);
     document.getElementById('pipeline').style.display = 'none';
     resetPipeline();
   }
