@@ -334,6 +334,22 @@
   box-shadow: 0 0 0 3px rgba(11, 130, 249, .10);
 }
 
+.feedback-form__hint {
+  margin-top: 0.2rem;
+  margin-bottom: -0.2rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.feedback-form__hint a {
+  color: var(--accent);
+  text-decoration: underline;
+  transition: color .15s ease;
+}
+
+.feedback-form__hint a:hover { color: var(--text); }
+
 .feedback-form__submit { align-self: flex-start; }
 
 .feedback-form__select {
@@ -431,7 +447,6 @@
   font-weight: 600;
   letter-spacing: .04em;
   text-transform: uppercase;
-  vertical-align: middle;
 }
 
 .preflight-footer__links {

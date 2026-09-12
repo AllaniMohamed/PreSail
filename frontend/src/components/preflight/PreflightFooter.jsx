@@ -1,3 +1,10 @@
+const TERMS_LINKS = {
+  privacy: '/privacy',
+  terms: '/terms',
+  cookies: '/cookies',
+  refunds: '/refunds'
+}
+
 export default function PreflightFooter() {
   const year = new Date().getFullYear();
 
@@ -9,10 +16,11 @@ export default function PreflightFooter() {
       </div>
       <div className="preflight-footer__links">
         <a href="mailto:contact@preflight.dpdns.org">Contact</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="/cookies">Cookies</a>
-        <a href="/refunds">Refunds</a>
+        {Object.entries(TERMS_LINKS).map(([label, url]) => (
+          <a key={label} href={url} target="_blank" rel="noopener noreferrer">
+            {label.charAt(0).toUpperCase() + label.slice(1)}
+          </a>
+        ))}
       </div>
     </footer>
   );
