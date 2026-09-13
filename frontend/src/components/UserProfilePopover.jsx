@@ -44,32 +44,6 @@ function UserProfilePopover({ user }) {
           </div>
         )}
       </div>
-
-      <div className="user-profile-popover__divider" />
-
-      <a
-        className="user-profile-popover__account"
-        href="https://github.com/settings/profile"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span className="user-profile-popover__account-content">Manage your profile</span>
-
-        <svg
-            className="user-profile-popover__external-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            <path d="M14 3h7v7" />
-            <path d="M10 14 21 3" />
-            <path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6" />
-        </svg>
-        </a>
     </div>
   );
 }

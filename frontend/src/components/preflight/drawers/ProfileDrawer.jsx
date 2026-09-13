@@ -6,7 +6,7 @@ import { ExternalLink, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
 function formatMemberSince(isoString) {
   if (!isoString) return '—';
   try {
-    return new Date(isoString).toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
+    return new Date(isoString).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: '2-digit' });
   } catch {
     return '—';
   }

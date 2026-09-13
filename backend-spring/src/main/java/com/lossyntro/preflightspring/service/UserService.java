@@ -1,6 +1,8 @@
 package com.lossyntro.preflightspring.service;
 
+import com.lossyntro.preflightspring.entity.SignupHistory;
 import com.lossyntro.preflightspring.entity.User;
+import com.lossyntro.preflightspring.repository.SignupHistoryRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final TokenEncryptionService tokenEncryptionService;
     private final GithubApiService githubApiService;
+    private final SignupHistoryRepository signupHistoryRepository;
 
     @Transactional
     public User upsertFromGithubLogin(Long githubId, String githubLogin,
@@ -23,13 +26,26 @@ public class UserService {
             email = githubApiService.fetchPrimaryEmail(accessToken);
         }
 
-        User user = userRepository.findByGithubId(githubId).orElseGet(User::new);
+        User user = userRepository.findByGithubId(githubId).orElse(null);
+        boolean seenBefore = signupHistoryRepository.existsByGithubId(githubId);
+
+        if(user == null){
+            user = new User();
+            user.setCredits(seenBefore ? 0 : 3);
+        }
+
         user.setGithubId(githubId);
         user.setName(githubLogin);
         user.setAvatarUrl(avatarUrl);
         if (email != null) user.setEmail(email);
         user.setGithubAccessTokenEncrypted(tokenEncryptionService.encrypt(accessToken));
         user.setUpdatedAt(Instant.now());
+
+        if(!seenBefore){
+            SignupHistory signupHistory = new SignupHistory();
+            signupHistory.setGithubId(githubId);
+            signupHistoryRepository.save(signupHistory);
+        }
 
         return userRepository.save(user);
     }
