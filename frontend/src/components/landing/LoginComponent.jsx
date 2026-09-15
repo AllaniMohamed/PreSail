@@ -42,10 +42,10 @@ function LoginComponent({ onClose, theme }) {
   }, [onClose]);
 
   const tips = [
-    'Paste any public GitHub repository URL or a private repository you own.',
+    'Paste any GitHub repository URL or a private repository you own.',
     'Need a safe test case? Use the demo repositories under github.com/Dummy-Backends.',
     'The analyzer focuses on configuration, CI files, and dependency manifests — not your business logic.',
-    'Each analysis uses 1 credit. Your beta key includes 3 successful runs.',
+    'Each analysis uses 1 credit for each successful run. Your beta account includes 3 credits.',
     'Export the completed audit as a PDF when the analysis finishes.',
     'Your feedback helps us refine the beta experience.',
   ];

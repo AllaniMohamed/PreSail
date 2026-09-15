@@ -12,6 +12,18 @@ export default function FeedbackDrawer({ onSubmitted }) {
   const [status, setStatus] = useState('idle'); // idle | submitting | sent | error
   const [error, setError] = useState('');
 
+  function detectNextFeedbackWhen(errorMessage) {
+    if (errorMessage.startsWith('RATE_LIMITED:')) {
+      const date = new Date(Number(errorMessage.slice('RATE_LIMITED:'.length)));
+      const formattedDate = date.toLocaleString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      return "Only one feedback is allowed per hour. Please try again after " + formattedDate + ".";
+    }
+    return errorMessage;
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -32,18 +44,26 @@ export default function FeedbackDrawer({ onSubmitted }) {
         body: JSON.stringify({
           category,
           message: trimmed,
-          path: window.location.pathname,
         }),
       });
-      if (!res.ok) throw new Error('Request failed');
+      if (!res.ok) {
+        let errorMessage = 'Something went wrong. Please try again.';
+        try {
+          const data = await res.json();
+          errorMessage = data.message || data.error || errorMessage;
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+        throw new Error(errorMessage);
+      }
 
       setStatus('sent');
       setMessage('');
       // Let the confirmation register before the panel auto-closes.
       window.setTimeout(() => onSubmitted?.(), 1200);
-    } catch {
+    } catch (err) {
       setStatus('error');
-      setError("Couldn't send that — try again in a moment.");
+      setError(err instanceof Error ? detectNextFeedbackWhen(err.message) : 'Something went wrong. Please try again.');
     }
   }
 

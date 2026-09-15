@@ -7,7 +7,7 @@ import java.time.Instant;
 @Getter
 @Setter
 @AllArgsConstructor
-public class CurrentLogin {
+public class CurrentLoginResponse {
     private Long githubId;
     private String name;
     private String email;

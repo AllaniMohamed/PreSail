@@ -1,6 +1,6 @@
 package com.lossyntro.preflightspring.controller;
 
-import com.lossyntro.preflightspring.dto.CurrentLogin;
+import com.lossyntro.preflightspring.dto.CurrentLoginResponse;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.UserRepository;
 import jakarta.servlet.ServletException;
@@ -39,7 +39,7 @@ public class AuthController {
         User user = userRepository.findByGithubId(githubId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        return ResponseEntity.ok(new CurrentLogin(
+        return ResponseEntity.ok(new CurrentLoginResponse(
                 user.getGithubId(),
                 user.getName(),
                 user.getEmail(),

@@ -2,6 +2,7 @@ package com.lossyntro.preflightspring.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 
@@ -24,6 +25,7 @@ public class CreditTransaction {
     @Column(name = "delta", nullable = false)
     private Integer delta = -1;
 
-    @Column(name = "created_at")
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
     private Instant createdAt = Instant.now();
 }

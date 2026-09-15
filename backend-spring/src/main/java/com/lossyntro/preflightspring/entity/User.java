@@ -2,6 +2,8 @@ package com.lossyntro.preflightspring.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -32,9 +34,14 @@ public class User {
     @Column(name = "credits")
     private Integer credits = 3;
 
-    @Column(name = "created_at")
+    @Column(name = "feedback_at", nullable = true)
+    private Instant feedbackAt = null;
+
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
     private Instant createdAt = Instant.now();
 
+    @UpdateTimestamp
     @Column(name = "updated_at")
     private Instant updatedAt = Instant.now();
 }
