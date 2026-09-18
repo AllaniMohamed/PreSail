@@ -12,12 +12,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpStatusCodeException;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Map;
+
+import static com.lossyntro.preflightspring.utils.InternalRestTemplate.restTemplate;
 
 /**
  * Proxies the /scan step that precedes /analyze: fetches a repo's tree and
@@ -42,13 +42,6 @@ public class ScanController {
 
     @Value("${flask.service.base-url}")
     private String flaskBaseUrl;
-
-    private RestTemplate restTemplate(){
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5_000);
-        factory.setReadTimeout(15_000);  // status polls hit Redis only -- should never legitimately take this long
-        return new RestTemplate(factory);
-    }
 
     @PostMapping
     public ResponseEntity<?> scan(@AuthenticationPrincipal OAuth2User principal,
