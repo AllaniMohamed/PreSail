@@ -5,6 +5,7 @@ import com.lossyntro.preflightspring.entity.FeedbackSubmission;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.FeedbackSubmissionRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,13 +19,11 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/feedback")
+@RequiredArgsConstructor
 public class FeedbackController {
 
-    @Autowired
-    private FeedbackSubmissionRepository feedbackSubmissionRepository;
-
-    @Autowired
-    private UserRepository userRepository;
+    private final FeedbackSubmissionRepository feedbackSubmissionRepository;
+    private final UserRepository userRepository;
 
     @PostMapping
     public Map<String, Object> submitFeedback(@AuthenticationPrincipal OAuth2User principal, @RequestBody FeedbackRequest request) {

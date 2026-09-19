@@ -54,6 +54,8 @@ services:
     networks:
       - edge-network
       - internal-network
+    secrets:
+      - github-app-pem
 
   worker:
     build:
@@ -150,6 +152,10 @@ volumes:
   postgres-data:
     driver: local
     name: preflight-postgres-data
+
+secrets:
+  github-app-pem:
+    file: ./preflight-local-prv.private-key.pem
 
 networks:
   edge-network:

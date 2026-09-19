@@ -9,13 +9,28 @@ Paste a GitHub repo URL → get a structured readiness report powered by Gemma.
 ```
 .
 ├── backend-flask/
+│   ├── .dockerignore
 │   ├── app.py
+│   ├── Dockerfile
 │   ├── tasks.py
 │   ├── requirements.txt
 │   └── helpers/
-│       ├── ai.py
-│       └── credits.py
+│       ├── credits.py
+│       └── ai/
+│           ├── __init__.py
+│           ├── config.py
+│           ├── file_selection.py
+│           ├── github.py
+│           ├── json_extraction.py
+│           ├── limits.py
+│           ├── llm.py
+│           ├── report_schema.py
+│           ├── rubric.py
+│           ├── scanning.py
+│           ├── services.py
+│           └── trees.py
 ├── backend-spring/
+│   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── pom.xml
 │   ├── mvnw
@@ -30,26 +45,60 @@ Paste a GitHub repo URL → get a structured readiness report powered by Gemma.
 │       │   │   ├── entity/
 │       │   │   ├── exception/
 │       │   │   ├── repository/
-│       │   │   └── service/
+│       │   │   ├── service/
+│       │   │   └── utils/
 │       │   └── resources/
 │       │       ├── application.properties
+│       │       ├── static/
 │       │       └── templates/
 │       └── test/
 │           └── java/com/lossyntro/preflightspring/
 ├── frontend/
+│   ├── .dockerignore
+│   ├── .gitignore
 │   ├── Dockerfile
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── nginx.conf
 │   ├── package.json
-│   ├── package-lock.json
+│   ├── README.md
 │   ├── vite.config.js
+│   ├── public/
+│   │   └── samples/
 │   └── src/
 │       ├── App.jsx
-│       ├── main.jsx
 │       ├── index.css
-│       └── utils.js
+│       ├── main.jsx
+│       ├── marketing.css
+│       ├── preflight-chrome.css
+│       ├── utils.js
+│       ├── assets/
+│       │   └── fonts/
+│       ├── components/
+│       │   ├── LoadingIndicator.jsx
+│       │   ├── Reveal.jsx
+│       │   ├── ThemeIcon.jsx
+│       │   ├── UserProfilePopover.jsx
+│       │   ├── UserProfileTicket.jsx
+│       │   ├── landing/
+│       │   └── preflight/
+│       ├── layouts/
+│       │   ├── LandingLayout.jsx
+│       │   └── PreflightLayout.jsx
+│       ├── pages/
+│       │   ├── DocsPage.jsx
+│       │   ├── LandingPage.jsx
+│       │   ├── LegalPage.jsx
+│       │   ├── PricingPage.jsx
+│       │   └── preflight/
+│       └── pdf/
+│           ├── branding.js
+│           └── PreflightReport.jsx
 ├── docker-compose.yml
+├── .gitignore
 ├── .env.flask.example
-├── .env.spring.example
 ├── .env.postgres.example
+├── .env.spring.example
 └── README.md
 ```
 
@@ -231,12 +280,20 @@ This brings up:
 ```
 frontend/
 ├── package.json      # Vite/React app manifest and scripts
-├── package-lock.json # npm lockfile
+├── eslint.config.js  # ESLint configuration
+├── vite.config.js    # Vite configuration
+├── public/samples/   # sample analysis assets
 ├── src/
 │   ├── App.jsx       # main React app component
 │   ├── main.jsx      # Vite React entry point
+│   ├── index.css     # base styles
+│   ├── marketing.css # landing page styles
+│   ├── preflight-chrome.css # analyzer shell styles
 │   ├── utils.js      # shared helpers
-│   └── index.css     # styles
+│   ├── components/   # reusable UI and drawer components
+│   ├── layouts/      # landing and analyzer layouts
+│   ├── pages/        # application pages
+│   └── pdf/          # report rendering and branding
 ```
 
 ### Flask backend
@@ -246,8 +303,8 @@ backend-flask/
 ├── app.py            # Flask API entrypoint with internal auth
 ├── tasks.py          # RQ background job definitions
 └── helpers/
-    ├── ai.py         # GitHub and LLM analysis helpers
-    └── credits.py    # user credit management
+  ├── credits.py    # user credit management
+  └── ai/           # GitHub scanning, rubric, and LLM analysis helpers
 ```
 
 ### Spring backend
@@ -263,9 +320,12 @@ backend-spring/
     │   ├── entity/      # JPA entities
     │   ├── repository/  # Spring Data repositories
     │   ├── config/      # security and request filters
+    │   ├── utils/        # shared Spring utilities
     │   └── BackendSpringApplication.java
     └── main/resources/
-        └── application.properties
+      ├── application.properties
+      ├── static/
+      └── templates/
 ```
 
 ---
@@ -282,4 +342,4 @@ backend-spring/
   - If `docker compose up -d` fails, restart Docker and verify permissions.
 
 - npm install:
-  - frontend uses `npm install` with `package-lock.json`.
+  - frontend dependencies are installed with `npm install`.
