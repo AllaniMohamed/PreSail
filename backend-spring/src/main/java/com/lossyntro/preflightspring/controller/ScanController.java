@@ -4,6 +4,7 @@ import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.exception.InsufficientCreditsException;
 import com.lossyntro.preflightspring.repository.UserRepository;
 import com.lossyntro.preflightspring.service.CreditService;
+import com.lossyntro.preflightspring.service.GithubAppService;
 import com.lossyntro.preflightspring.service.TokenEncryptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +16,7 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static com.lossyntro.preflightspring.utils.InternalRestTemplate.restTemplate;
@@ -33,6 +35,7 @@ import static com.lossyntro.preflightspring.utils.InternalRestTemplate.restTempl
 @RequiredArgsConstructor
 public class ScanController {
 
+    private final GithubAppService githubAppService;
     private final UserRepository userRepository;
     private final TokenEncryptionService tokenEncryptionService;
     private final CreditService creditService;
@@ -59,15 +62,52 @@ public class ScanController {
             throw new InsufficientCreditsException();
         }
 
+        // -- private-repo gate --------------------------------------------------
+        // Runs BEFORE Flask: public repos fast-path through with the user's
+        // token (exactly today's behavior), private ones resolve to an App
+        // installation token, and uninstalled ones get the install prompt
+        // synchronously -- the frontend never enters the job/poll loop for
+        // a repo it can't read. Rejections here never touch Flask, so no
+        // fail-cooldown is set: these are user-actionable, not backend ills.
+        String userToken = user.getGithubAccessTokenEncrypted() != null
+                ? tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted())
+                : null;
+
+        GithubAppService.RepoAccess access =
+                githubAppService.resolveRepoToken(body.get("repo_url"), userToken);
+
+        if (access.installUrl() != null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("code", "app_install_required",
+                            "error", "This repository is private (or invisible to us). "
+                                    + "Install the Preflight GitHub App to analyze it.",
+                            "install_url", access.installUrl()));
+        }
+        if (access.notFound() != null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", access.notFound()));
+        }
+        if (access.serviceError() != null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", access.serviceError()));
+        }
+
         HttpHeaders headers = new HttpHeaders();
         headers.set("X-Internal-Key", internalApiKey);
         headers.setContentType(MediaType.APPLICATION_JSON);
 
-        Map<String, Object> payload = Map.of(
-                "repo_url", body.get("repo_url"),
-                "user_key", user.getId().toString(),
-                "github_token", tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted())
-        );
+        // Note: HashMap, not Map.of -- Map.of NPEs on a null token, and a
+        // public repo scanned with a dead user token legitimately resolves
+        // to token=null (Flask reads github_token via body.get → None).
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("repo_url", body.get("repo_url"));
+        payload.put("user_key", user.getId().toString());
+        if (access.token() != null) {
+            payload.put("github_token", access.token());
+        }
         try {
             ResponseEntity<Map> resp = restTemplate().postForEntity(
                     flaskBaseUrl + "/api/scan", new HttpEntity<>(payload, headers), Map.class);

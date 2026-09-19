@@ -25,6 +25,11 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   const [picker, setPicker] = useState(null); // { repoUrl, scanJobId, services, suggested }
   const [selectedService, setSelectedService] = useState('');
 
+  // Private-repo install prompt. Spring pre-checks repo access before Flask,
+  // so this arrives synchronously on the scan POST (HTTP 403 + install_url).
+  // null = not showing.
+  const [installPrompt, setInstallPrompt] = useState(null); // { url, repoUrl }
+
   function setStep(name, state) {
     const el = document.getElementById(`step-${name}`);
     if (!el) return;
@@ -163,7 +168,8 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     setIsAnalyzingContext(true);
     setSelectedService('');
     setReportData(null);
-    setPicker(null);
+    setPicker(null)
+    setInstallPrompt(null);;
 
     document.getElementById('errorBox').style.display = 'none';
     document.getElementById('pipeline').style.display = 'flex';
@@ -190,6 +196,19 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
         throw new Error(`Server returned non-JSON response (HTTP ${scanRes.status}).`);
       }
       if (!scanRes.ok) {
+        if (scanQueued.install_url) {
+          // The user is about to leave the site to install the App -- release
+          // the flow state (unlike the picker's pause), keep a persistent
+          // card with the link. Canceling/re-scanning is free: nothing was
+          // enqueued, and Spring-level rejections never touch cooldowns.
+          setInstallPrompt({ url: scanQueued.install_url, repoUrl: url });
+          document.getElementById('pipeline').style.display = 'none';
+          resetPipeline();
+          analyzingRef.current = false;
+          setIsAnalyzing(false);
+          setIsAnalyzingContext(false);
+          return;
+        }
         throw new Error(scanQueued.error || `Server error ${scanRes.status}`);
       }
 
@@ -225,7 +244,8 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   async function handleContinuePicker() {
     if (!picker) return;
     const { repoUrl, scanJobId } = picker;
-    setPicker(null);
+    setPicker(null)
+    setInstallPrompt(null);;
     try {
       await runAnalyze(repoUrl, scanJobId, selectedService);
     } catch (err) {
@@ -234,7 +254,8 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   }
 
   function handleCancelPicker() {
-    setPicker(null);
+    setPicker(null)
+    setInstallPrompt(null);;
     setSelectedService('');
     analyzingRef.current = false;
     setIsAnalyzing(false);
@@ -377,6 +398,29 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
               Continue →
             </button>
             <button className="btn-analyze" onClick={handleCancelPicker} style={{ fontFamily: 'var(--mono)', backgroundColor: 'var(--signal-danger) !important'  }}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
+
+      {installPrompt && (
+        <section className="card service-picker" style={{ maxWidth: '60rem', margin: '0 auto 1.5rem' }}>
+          <div className="card-title">Private repository detected</div>
+          <p style={{ color: 'var(--ink-400)', marginTop: '-0.25rem' }}>
+            Preflight can't access <b>{installPrompt.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</b>.
+            If it's private, install the Preflight GitHub App on the account or organization that owns it,
+            then run the scan again — no credit is used until an analysis completes.
+            If the URL is simply wrong, fix it and re-run; we can't tell the two apart.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'end', alignItems: 'center' }}>
+            <a className="btn-analyze btn-analyze--primary" href={installPrompt.url}
+              target="_blank" rel="noopener noreferrer"
+              style={{ textDecoration: 'none', fontFamily: 'var(--mono)', padding: '0.7rem 0.6rem !important', width: '160px !important' }}>
+              Install GitHub App ↗
+            </a>
+            <button className="btn-analyze" onClick={() => setInstallPrompt(null)}
+                    style={{ fontFamily: 'var(--mono)' }}>
               Cancel
             </button>
           </div>

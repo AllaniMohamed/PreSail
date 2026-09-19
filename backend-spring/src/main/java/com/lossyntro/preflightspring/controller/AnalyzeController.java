@@ -4,6 +4,7 @@ import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.exception.InsufficientCreditsException;
 import com.lossyntro.preflightspring.repository.UserRepository;
 import com.lossyntro.preflightspring.service.CreditService;
+import com.lossyntro.preflightspring.service.GithubAppService;
 import com.lossyntro.preflightspring.service.TokenEncryptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +29,7 @@ public class AnalyzeController {
     private final UserRepository userRepository;
     private final TokenEncryptionService tokenEncryptionService;
     private final CreditService creditService;
+    private final GithubAppService githubAppService;
 
     @Value("${internal.api.key}")
     private String internalApiKey;
@@ -48,6 +50,39 @@ public class AnalyzeController {
             throw new InsufficientCreditsException();
         }
 
+        // -- private-repo gate --------------------------------------------------
+        // Runs BEFORE Flask: public repos fast-path through with the user's
+        // token (exactly today's behavior), private ones resolve to an App
+        // installation token, and uninstalled ones get the install prompt
+        // synchronously -- the frontend never enters the job/poll loop for
+        // a repo it can't read. Rejections here never touch Flask, so no
+        // fail-cooldown is set: these are user-actionable, not backend ills.
+        String userToken = user.getGithubAccessTokenEncrypted() != null
+                ? tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted())
+                : null;
+
+        GithubAppService.RepoAccess access =
+                githubAppService.resolveRepoToken(body.get("repo_url"), userToken);
+
+        if (access.installUrl() != null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("code", "app_install_required",
+                            "error", "This repository is private (or invisible to us). "
+                                    + "Install the Preflight GitHub App to analyze it.",
+                            "install_url", access.installUrl()));
+        }
+        if (access.notFound() != null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", access.notFound()));
+        }
+        if (access.serviceError() != null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", access.serviceError()));
+        }
+
         HttpHeaders headers = new HttpHeaders();
         headers.set("X-Internal-Key", internalApiKey);
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -55,7 +90,9 @@ public class AnalyzeController {
         Map<String, Object> payload = new HashMap<>();
         payload.put("repo_url", body.get("repo_url"));
         payload.put("user_key", user.getId().toString());
-        payload.put("github_token", tokenEncryptionService.decrypt(user.getGithubAccessTokenEncrypted()));
+        if (access.token() != null) {
+            payload.put("github_token", access.token());
+        }
         // Both optional: absent for the single-service/monolithic path
         // (unchanged legacy behavior). When present, they came from a prior
         // /scan call -- scan_job_id lets Flask reuse that scan's cached tree
