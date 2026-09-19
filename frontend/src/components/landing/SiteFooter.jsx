@@ -20,7 +20,7 @@ export default function SiteFooter({ theme }) {
           <Link to="/privacy" className="mkt-footer-link">Privacy</Link>
           <Link to="/terms" className="mkt-footer-link">Terms</Link>
           <Link to="/cookies" className="mkt-footer-link">Cookies</Link>
-          <Link to="/refunds" className="mkt-footer-link">Refunds</Link>
+          {/* <Link to="/refunds" className="mkt-footer-link">Refunds</Link> */}
         </div>
       </div>
     </div>

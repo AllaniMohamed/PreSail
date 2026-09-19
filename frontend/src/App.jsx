@@ -87,7 +87,7 @@ function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
           <Route path="/privacy" element={<LegalPage />} />
           <Route path="/terms" element={<LegalPage />} />
           <Route path="/cookies" element={<LegalPage />} />
-          <Route path="/refunds" element={<LegalPage />} />
+          {/* <Route path="/refunds" element={<LegalPage />} /> */}
         </Route>
 
         <Route path="/github-app/setup" element={<GithubAppInstalledPage />} />

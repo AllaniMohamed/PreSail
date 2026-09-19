@@ -2,7 +2,7 @@ const TERMS_LINKS = {
   privacy: '/privacy',
   terms: '/terms',
   cookies: '/cookies',
-  refunds: '/refunds'
+  // refunds: '/refunds'
 }
 
 export default function PreflightFooter() {
