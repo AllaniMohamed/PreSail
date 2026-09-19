@@ -29,6 +29,49 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   // so this arrives synchronously on the scan POST (HTTP 403 + install_url).
   // null = not showing.
   const [installPrompt, setInstallPrompt] = useState(null); // { url, repoUrl }
+  const [installPopup, setInstallPopup] = useState(null);
+
+  // The post-install landing page signals from the popup tab once GitHub
+  // redirects back to our origin. Origin-checked: message events fire for
+  // ANY page holding a window reference to us.
+  useEffect(() => {
+    function onInstallMessage(e) {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'preflight:github-app-installed') {
+        setInstallPrompt(null);
+        // Optional nicety: the App is installed and the repo URL is still in
+        // the input, so you could auto-re-run analyze() here.
+      }
+    }
+    window.addEventListener('message', onInstallMessage);
+    return () => window.removeEventListener('message', onInstallMessage);
+  }, []);
+
+  useEffect(() => {
+    if (!installPopup) return;
+    const t = setInterval(() => {
+      if (installPopup.closed) {
+        setInstallPopup(null);
+        setInstallPrompt(null);
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [installPopup]);
+
+  function handleInstallClick(e) {
+    if (!installPrompt) return;
+    // Open programmatically rather than letting the anchor navigate: only
+    // script-opened tabs honor window.close(), which the post-install
+    // landing page relies on. If the browser blocks the popup (returns
+    // null), fall through to the anchor's normal target="_blank" navigation
+    // -- the install still works, the tab just stays open and shows the
+    // manual-close fallback on the landing page.
+    const w = window.open(installPrompt.url, '_blank');
+    if (w) {
+      e.preventDefault();
+      setInstallPopup(w);
+    }
+  }
 
   function setStep(name, state) {
     const el = document.getElementById(`step-${name}`);
@@ -414,11 +457,15 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
             If the URL is simply wrong, fix it and re-run; we can't tell the two apart.
           </p>
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'end', alignItems: 'center' }}>
-            <a className="btn-analyze btn-analyze--primary" href={installPrompt.url}
-              target="_blank" rel="noopener noreferrer"
-              style={{ textDecoration: 'none', fontFamily: 'var(--mono)', padding: '0.7rem 0.6rem !important', width: '160px !important' }}>
+            <button className="btn-analyze btn-analyze--primary"
+              style={{
+                  textDecoration: 'none', fontFamily: 'var(--mono)',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  width: '160px',
+                }}
+              onClick={handleInstallClick}>
               Install GitHub App ↗
-            </a>
+            </button>
             <button className="btn-analyze" onClick={() => setInstallPrompt(null)}
                     style={{ fontFamily: 'var(--mono)' }}>
               Cancel

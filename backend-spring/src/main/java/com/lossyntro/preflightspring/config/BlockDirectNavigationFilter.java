@@ -15,7 +15,7 @@ public class BlockDirectNavigationFilter extends OncePerRequestFilter {
 
     // /api/auth/login is deliberately a real <a href> the user clicks --
     // that IS a "navigate" request, and it's supposed to be.
-    private static final Set<String> ALLOWED_NAVIGATIONS = Set.of("/api/auth/login","/api/github-app/setup");
+    private static final Set<String> ALLOWED_NAVIGATIONS = Set.of("/api/auth/login");
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)

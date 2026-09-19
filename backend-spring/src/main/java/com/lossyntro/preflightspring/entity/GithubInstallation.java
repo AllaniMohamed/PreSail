@@ -2,6 +2,8 @@ package com.lossyntro.preflightspring.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -22,9 +24,11 @@ public class GithubInstallation {
     /** numeric id of that account (same value the install URL's target_id uses). */
     private Long accountId;
 
-    @Column(nullable = false) private Instant createdAt;
-    private Instant updatedAt;
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt = Instant.now();
 
-    @PrePersist void onCreate() { createdAt = Instant.now(); }
-    @PreUpdate  void onUpdate() { updatedAt = Instant.now(); }
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private Instant updatedAt = Instant.now();
 }
