@@ -12,7 +12,7 @@ function formatMemberSince(isoString) {
   }
 }
 
-function DeleteAccountModal({ userName, deleting, error, onCancel, onConfirm }) {
+function DeleteAccountModal({ userName, hasEmail, keepMarketing, onKeepMarketingChange, deleting, error, onCancel, onConfirm }) {
   return createPortal(
     <div className="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
       <div className="confirm-modal">
@@ -24,6 +24,22 @@ function DeleteAccountModal({ userName, deleting, error, onCancel, onConfirm }) 
           This permanently deletes <strong>{userName}</strong>'s Preflight account, including
           remaining credits and scan history. This can't be undone.
         </p>
+
+        {hasEmail && (
+          <label className="confirm-modal__optin">
+            <input
+              type="checkbox"
+              checked={keepMarketing}
+              onChange={e => onKeepMarketingChange(e.target.checked)}
+              disabled={deleting}
+            />
+            <span>
+              Keep my email so Preflight can send me product updates and offers.
+              {/* <small>Optional. You can unsubscribe at any time.</small> */}
+            </span>
+          </label>
+        )}
+
         {error && <p className="confirm-modal__error">{error}</p>}
         <div className="confirm-modal__actions">
           <button className="confirm-modal__cancel" onClick={onCancel} disabled={deleting}>
@@ -49,6 +65,8 @@ export default function ProfileDrawer({ isAnalyzing = false }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
+  const [keepMarketing, setKeepMarketing] = useState(false);
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -68,9 +86,11 @@ export default function ProfileDrawer({ isAnalyzing = false }) {
     setDeleting(true);
     setDeleteError(null);
     try {
-      const res = await fetch('/api/users/me', { method: 'DELETE', credentials: 'include' });
+      const res = await fetch(`/api/auth/me?keepMarketing=${keepMarketing}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
       if (!res.ok) throw new Error('delete-failed');
-      // Account is gone — take them all the way back to the marketing site, not just close the panel.
       navigate('/', { replace: true });
     } catch {
       setDeleteError('Something went wrong deleting your account. Please try again.');
@@ -154,9 +174,12 @@ export default function ProfileDrawer({ isAnalyzing = false }) {
       {confirmOpen && (
         <DeleteAccountModal
           userName={user.name}
+          hasEmail={!!user.email}
+          keepMarketing={keepMarketing}
+          onKeepMarketingChange={setKeepMarketing}
           deleting={deleting}
           error={deleteError}
-          onCancel={() => { setConfirmOpen(false); setDeleteError(null); }}
+          onCancel={() => { setConfirmOpen(false); setDeleteError(null); setKeepMarketing(false); }}
           onConfirm={handleConfirmDelete}
         />
       )}

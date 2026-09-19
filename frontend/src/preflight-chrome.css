@@ -492,9 +492,22 @@
   background: rgba(242,95,92,.1); color: var(--red); margin-bottom: 16px;
 }
 .confirm-modal__title { font-size: 1.1rem; font-weight: 700; color: var(--bright); margin-bottom: 8px; }
-.confirm-modal__text { font-size: 0.86rem; color: var(--muted); line-height: 1.55; margin-bottom: 22px; }
+.confirm-modal__text { font-size: 0.86rem; color: var(--muted); line-height: 1.55; margin-bottom: 16px; }
 .confirm-modal__text strong { color: var(--text); }
 .confirm-modal__error { font-size: 0.8rem; color: var(--red); margin-bottom: 14px; }
+.confirm-modal__optin {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 22px; padding: 12px 14px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  font-size: 0.82rem; line-height: 1.45; color: var(--text);
+  cursor: pointer; transition: border-color .15s ease;
+}
+.confirm-modal__optin:hover { border-color: var(--accent); }
+.confirm-modal__optin input {
+  flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px;
+  accent-color: var(--accent); cursor: pointer;
+}
+.confirm-modal__optin small { display: block; margin-top: 2px; font-size: 0.74rem; color: var(--muted); }
 .confirm-modal__actions { display: flex; gap: 10px; justify-content: flex-end; }
 
 .confirm-modal__cancel {
