@@ -57,6 +57,23 @@ services:
     secrets:
       - github-app-pem
 
+  mailer-service:
+    container_name: preflight-mailer-service
+    build:
+      context: ./mailer-service
+    env_file:
+      - .env.mailer
+    # No ports published — internal only.
+    # backend-spring calls it via http://mailer:8082/send
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal-network
+
   worker:
     build:
       context: ./backend-flask
