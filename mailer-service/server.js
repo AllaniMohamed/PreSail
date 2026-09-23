@@ -41,24 +41,38 @@ function requireInternalKey(req, res, next) {
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 
-app.post("/send", requireInternalKey, async (req, res) => {
-  const { to, subject, text, html } = req.body || {};
-
-  if (!to || !subject || (!text && !html)) {
-    return res
-      .status(400)
-      .json({ error: "to, subject, and text or html are required" });
+app.post("/api/send", requireInternalKey, async (req, res) => {
+  const { template, to, data } = req.body || {};
+ 
+  if (!template || !to) {
+    return res.status(400).json({ error: "template and to are required" });
   }
-
+ 
+  const render = templates[template];
+  if (!render) {
+    return res.status(400).json({ error: `unknown template: ${template}` });
+  }
+ 
+  let rendered;
   try {
-    const data = await mg.messages.create(MAILGUN_DOMAIN, {
+    rendered = render(data || {});
+  } catch (error) {
+    console.error(`Template "${template}" failed to render:`, error);
+    return res.status(400).json({ error: "invalid template data" });
+  }
+ 
+  const { subject, html, text, replyTo } = rendered;
+ 
+  try {
+    const result = await mg.messages.create(MAILGUN_DOMAIN, {
       from: MAILGUN_FROM,
       to: Array.isArray(to) ? to : [to],
       subject,
-      ...(text ? { text } : {}),
       ...(html ? { html } : {}),
+      ...(text ? { text } : {}),
+      ...(replyTo ? { "h:Reply-To": replyTo } : {}),
     });
-    res.json({ success: true, id: data.id });
+    res.json({ success: true, id: result.id });
   } catch (error) {
     console.error("Mailgun send failed:", error);
     res.status(502).json({ error: "failed to send email" });

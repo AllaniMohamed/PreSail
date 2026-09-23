@@ -34,8 +34,8 @@ public class User {
     @Column(name = "credits")
     private Integer credits = 3;
 
-    @Column(name = "feedback_at", nullable = true)
-    private Instant feedbackAt = null;
+    @Column(name = "feedback_at")
+    private Instant feedbackAt;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

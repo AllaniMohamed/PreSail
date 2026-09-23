@@ -2,6 +2,7 @@ package com.lossyntro.preflightspring.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 
@@ -16,6 +17,7 @@ public class SignupHistory {
     @Column(name = "github_id", nullable = false, unique = true)
     private Long githubId;
 
-    @Column(name = "first_granted_at", nullable = false)
-    private Instant firstGrantedAt = Instant.now();
+    @CreationTimestamp
+    @Column(name = "first_signup_at", updatable = false)
+    private Instant firstSignupAt = Instant.now();
 }

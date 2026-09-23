@@ -4,7 +4,7 @@ import com.lossyntro.preflightspring.entity.SignupHistory;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.SignupHistoryRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
