@@ -12,6 +12,9 @@ import java.time.Instant;
 @Data
 public class User {
 
+    @Transient
+    public static final Integer DEFAULT_CREDITS = 3;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,10 +35,10 @@ public class User {
     private String githubAccessTokenEncrypted;
 
     @Column(name = "credits")
-    private Integer credits = 3;
+    private Integer credits = DEFAULT_CREDITS;
 
-    @Column(name = "feedback_at", nullable = true)
-    private Instant feedbackAt = null;
+    @Column(name = "feedback_at")
+    private Instant feedbackAt;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

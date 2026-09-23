@@ -4,7 +4,7 @@ import com.lossyntro.preflightspring.entity.SignupHistory;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.SignupHistoryRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +20,7 @@ public class UserService {
     private final SignupHistoryRepository signupHistoryRepository;
 
     @Transactional
-    public User upsertFromGithubLogin(Long githubId, String githubLogin,
+    public void upsertFromGithubLogin(Long githubId, String githubLogin,
                                       String avatarUrl, String email, String accessToken) {
         if (email == null) {
             email = githubApiService.fetchPrimaryEmail(accessToken);
@@ -31,7 +31,7 @@ public class UserService {
 
         if(user == null){
             user = new User();
-            user.setCredits(seenBefore ? 0 : 3);
+            user.setCredits(seenBefore ? 0 : User.DEFAULT_CREDITS);
         }
 
         user.setGithubId(githubId);
@@ -47,6 +47,6 @@ public class UserService {
             signupHistoryRepository.save(signupHistory);
         }
 
-        return userRepository.save(user);
+        userRepository.save(user);
     }
 }

@@ -2,7 +2,7 @@
 //
 // Plain buttons now, no <Link>/routing state — matches PreflightLayout's
 // activePanel state. Clicking the already-active icon closes it.
-import { FileText, Sparkles, MessageSquarePlus, CircleUserRound } from 'lucide-react';
+import { FileText, StarPlus, MessageSquarePlus, CircleUserRound } from 'lucide-react';
 
 const DISCORD_INVITE = 'https://discord.gg/qW4aDNt7MC';
 
@@ -67,12 +67,12 @@ export default function UtilityRail({ activePanel, onSelect }) {
 
       <button
         type="button"
-        className={`icon-btn${activePanel === 'changelog' ? ' icon-btn--active' : ''}`}
-        onClick={() => toggle('changelog')}
-        aria-label="What's new"
+        className={`icon-btn${activePanel === 'review' ? ' icon-btn--active' : ''}`}
+        onClick={() => toggle('review')}
+        aria-label="Review"
       >
-        <Sparkles aria-hidden="true" />
-        <span className="rail-tooltip" aria-hidden="true">What's new</span>
+        <StarPlus aria-hidden="true" />
+        <span className="rail-tooltip" aria-hidden="true">Give Review</span>
       </button>
 
       <div className="utility-rail__divider" role="presentation" />

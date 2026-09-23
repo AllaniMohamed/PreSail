@@ -6,14 +6,14 @@ import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.FeedbackSubmissionRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Duration;
+import com.lossyntro.preflightspring.utils.NextTimeAfter;
+
 import java.time.Instant;
 import java.util.Map;
 
@@ -30,14 +30,7 @@ public class FeedbackController {
         User user = userRepository.findByGithubId(Long.valueOf(principal.getName()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
-        Instant lastFeedbackAt = user.getFeedbackAt();
-        if(lastFeedbackAt != null) {
-            boolean isAtLeastOneHour = Duration.between(lastFeedbackAt, Instant.now()).toHours() >= 1;
-            if (!isAtLeastOneHour) {
-                Instant afterOneHour = lastFeedbackAt.plus(Duration.ofHours(1));
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED:" + afterOneHour.toEpochMilli());
-            }
-        }
+        NextTimeAfter.isItAfter(user.getFeedbackAt(),1);
 
         if (request.message() == null || request.message().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message is required");
