@@ -9,7 +9,7 @@ const DISCOUNT_TIERS = [
   { uses: 5, discount: "35%", isMax: true },
 ];
 
-const LOGO_URL = "https://preflight.dpdns.org/logo.png"; // TODO: point at the real asset URL
+const LOGO_URL = "https://preflight.dpdns.org/email/logo.png"; // TODO: point at the real asset URL
 const SITE_URL = "https://preflight.dpdns.org";
 
 function tiersRowsHtml() {
