@@ -2,6 +2,7 @@ import express from "express";
 import FormData from "form-data"; // form-data v4.0.1
 import Mailgun from "mailgun.js"; // mailgun.js v11.1.0
 import dotenv from "dotenv";
+import { templates } from "./templates/index.js";
 
 dotenv.config();
 

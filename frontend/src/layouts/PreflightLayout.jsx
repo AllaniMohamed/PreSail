@@ -8,19 +8,19 @@ import PreflightFooter from '@/components/preflight/PreflightFooter.jsx';
 import '@/preflight-chrome.css';
 
 import DocsDrawer from '@/components/preflight/drawers/DocsDrawer.jsx';
-import ChangelogDrawer from '@/components/preflight/drawers/ChangelogDrawer.jsx';
+import ReviewDrawer from '@/components/preflight/drawers/ReviewDrawer.jsx';
 import FeedbackDrawer from '@/components/preflight/drawers/FeedbackDrawer.jsx';
 import ProfileDrawer from '@/components/preflight/drawers/ProfileDrawer.jsx';
 
 export default function PreflightLayout({ user, theme, toggleTheme }) {
-  const [activePanel, setActivePanel] = useState(null); // null | 'docs' | 'changelog' | 'feedback' | profile
+  const [activePanel, setActivePanel] = useState(null); // null | 'docs' | 'review' | 'feedback' | profile
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const closePanel = () => setActivePanel(null);
   const TITLES = {
-    docs: 'Docs',
-    changelog: 'What\'s new',
-    feedback: 'Feedback',
-    profile: 'Profile',
+    docs: 'Documentation',
+    review: 'Give Review',
+    feedback: 'Send Feedback',
+    profile: 'Your Profile',
   };
 
   return (
@@ -33,8 +33,8 @@ export default function PreflightLayout({ user, theme, toggleTheme }) {
           <Case condition={activePanel === 'docs'}>
             <DocsDrawer />
           </Case>
-          <Case condition={activePanel === 'changelog'}>
-            <ChangelogDrawer />
+          <Case condition={activePanel === 'review'}>
+            <ReviewDrawer onSubmitted={closePanel} />
           </Case>
           <Case condition={activePanel === 'feedback'}>
             <FeedbackDrawer onSubmitted={closePanel} />

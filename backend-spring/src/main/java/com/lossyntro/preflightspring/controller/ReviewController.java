@@ -44,7 +44,7 @@ public class ReviewController {
         }
 
         if(request.rating() < 1 || request.rating() > 5){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be valid");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rating must be valid between 1 and 5 stars");
         }
 
         return reviewService.addReview(user,request);

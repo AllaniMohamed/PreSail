@@ -60,7 +60,7 @@ public class ReviewService {
             Map<String, Object> payload = new HashMap<>();
             payload.put("template","review");
             payload.put("to",user.getEmail());
-            payload.put("data",code);
+            payload.put("data",Map.of("code",code));
 
             try{
                 ResponseEntity<Map> resp = restTemplate().postForEntity(
@@ -74,13 +74,13 @@ public class ReviewService {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(e.getResponseBodyAsString());
             } catch (ResourceAccessException e) {
-                // Flask didn't respond in time (or was unreachable) -- fail with a
+                // Mailer didn't respond in time (or was unreachable) -- fail with a
                 // real JSON body instead of falling through to Spring's HTML
                 // Whitelabel page, which is what was producing the "non-JSON
                 // response" the client saw.
                 return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .body(Map.of("error", "Analysis service is taking too long to respond. Try again shortly."));
+                        .body(Map.of("error", "Mailer service is taking too long to respond. Try again shortly."));
             }
         }
         return ResponseEntity.ok(Map.of("status","ok"));

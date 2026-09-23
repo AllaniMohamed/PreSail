@@ -1,5 +1,5 @@
-import { feedbackTemplate } from "./feedbackTemplate.js";
+import { reviewTemplate } from './reviewTemplate.js';
 
 export const templates = {
-  feedback: feedbackTemplate,
+  review: reviewTemplate,
 };
