@@ -547,12 +547,10 @@ scanned files."
         service_display = scanned_service or "root"
         note = (
             f"This repository uses a microservices architecture; this report "
-            f"covers the '{service_display}' service, including shared "
+            f"only covers the '{service_display}' service, including shared "
             f"root-level configuration (orchestration, CI) relevant to how "
             f"it's deployed alongside its sibling services."
         )
-        if sibling_services:
-            note += f" Not covered by this run: {', '.join(sibling_services)}."
         if raw_report.get("summary"):
             raw_report["summary"] += f"\n\n{note}"
         else:

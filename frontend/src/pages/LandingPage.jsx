@@ -3,30 +3,13 @@ import { useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import TelemetryCanvas from '@/components/landing/TelemetryCanvas.jsx';
 import Reveal from '@/components/Reveal.jsx';
 import HeroForm from '@/components/landing/HeroForm.jsx';
+import SAMPLE_REPORTS from '@/assets/sample_reports.js';
 
 const STEPS = [
   { num: '01', tag: 'Flight plan', title: 'File your flight plan', body: 'Paste the repo URL. That\u2019s the whole form; no agents to install, no YAML to write, no pipeline to babysit.' },
   { num: '02', tag: 'Walk-around', title: 'We walk the aircraft', body: 'Every config, dependency and loose panel gets a hands-on inspection; the kind a careful engineer would do, at machine speed.' },
   { num: '03', tag: 'Clearance', title: 'Go or no-go', body: 'One score, the exact fixes ranked by blast radius, and a Dockerfile ready to board. You decide when to push the throttle.' },
 ];
-
-// TODO: swap for the exact repo used in the recorded demo — video and PDF must match.
-const SAMPLE_REPORT = {
-  repo: 'Dummy-Backends/symfony-backend',
-  description: 'PHP Symfony 3.3 HRIS API with API Platform, MySQL/MariaDB, and Redis; Dockerized but lacks prod hardening and credential security.',
-  score: 45,
-  scoreLabel: 'NO-GO',                     // 'GO' | 'REVIEW' | 'NO-GO'
-  scoreColor: 'var(--signal-warning)',  // var(--signal-success) | var(--signal-warning) | var(--signal-danger)
-  noteColor: 'var(--signal-danger)',   // var(--signal-success) | var(--signal-warning) | var(--signal-danger)
-  scanTime: '2m 35s',
-  pdfUrl: '/samples/demo-report.pdf', // TODO: hosted path to the real PDF
-};
-
-const DEMO_VIDEO = {
-  poster: '/samples/demo-poster.png', // TODO: ideally the score-reveal frame
-  src: '/samples/demo.mp4',           // TODO: hosted mp4 (swap for an iframe if you host on Vimeo/YouTube instead)
-  duration: '0:33',
-};
 
 const RING_CIRCUMFERENCE = 282.7; // 2 * π * 45, matches the existing score ring
 
@@ -37,7 +20,7 @@ export default function LandingPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef(null);
 
-  const ringOffset = RING_CIRCUMFERENCE * (1 - SAMPLE_REPORT.score / 100);
+  const ringOffset = RING_CIRCUMFERENCE * (1 - SAMPLE_REPORTS[0].score / 100);
 
   const playDemo = () => setIsPlaying(true);
 
@@ -63,6 +46,17 @@ export default function LandingPage() {
       openLogin();
     }
   };
+
+  function handleGithubDemoLink(repo){
+    const link = "https://github.com/"
+    let firstSlashIndex = repo.indexOf("/");
+    let secondSlashIndex = repo.indexOf("/", firstSlashIndex + 1);
+    if (secondSlashIndex !== -1) {
+      return link + repo.substring(0, secondSlashIndex);
+    } else {
+      return link + repo;
+    }
+  }
 
   return (
       <>
@@ -112,14 +106,19 @@ export default function LandingPage() {
         {/* ── DEMO + SAMPLE REPORT ── */}
         <div className="mkt-section" style={{ background: 'var(--ink-900)', borderTop: '1px solid var(--ink-850)' }}>
           <div className="mkt-report-grid">
+            {SAMPLE_REPORTS.map((report, i) => (
+              <>
             <Reveal>
-              <div className="mkt-eyebrow">See it run</div>
-              <h2 className="mkt-h2" style={{ fontSize: 'clamp(28px,3.2vw,40px)', textWrap: 'balance' }}>
-                Watch it inspect a real repo.
-              </h2>
-              <p style={{ margin: '20px 0 0', fontSize: 16, lineHeight: 1.65, color: 'var(--ink-300)', textWrap: 'pretty' }}>
-                No staged data. This is one real run, paste to report, recorded start to finish —
-                and the exact PDF it produced.
+              {i === 0 && (
+                <>
+                  <div className="mkt-eyebrow">See it run</div>
+                  <h2 className="mkt-h2" style={{ fontSize: 'clamp(28px,3.2vw,40px)', textWrap: 'balance' }}>
+                    Watch it inspect a real repo.
+                  </h2>
+                </>
+              )}
+              <p style={{ margin: '20px 0 0', fontSize: 16, lineHeight: 1.65, color: 'var(--ink-300)', textWrap: 'pretty', whiteSpace: 'pre-wrap' }}>
+                {report.headline}
               </p>
 
               <div className="mkt-report-card" style={{ marginTop: 28 }}>
@@ -129,62 +128,64 @@ export default function LandingPage() {
                       <circle cx="52" cy="52" r="45" fill="none" stroke="var(--ink-700)" strokeWidth="8" />
                       <circle
                         cx="52" cy="52" r="45" fill="none"
-                        stroke={SAMPLE_REPORT.scoreColor}
+                        stroke={report.scoreColor}
                         strokeWidth="8" strokeLinecap="round"
                         strokeDasharray="282.7"
                         strokeDashoffset={ringOffset}
                       />
                     </svg>
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 600, color: 'var(--ink-50)', lineHeight: 1 }}>{SAMPLE_REPORT.score}</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 600, color: 'var(--ink-50)', lineHeight: 1 }}>{report.score}</span>
                       <span style={{ fontSize: 9, letterSpacing: '0.08em', color: 'var(--ink-400)' }}>/ 100</span>
                     </div>
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--brand-500)' }}>
-                      <a href={`https://github.com/${SAMPLE_REPORT.repo}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
-                        {SAMPLE_REPORT.repo}
+                      <a href={handleGithubDemoLink(report.repo)} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                        {report.repo}
                       </a>
                     </div>
                     <div style={{ marginTop: 6, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--ink-300)' }}>
-                      {SAMPLE_REPORT.description}
+                      {report.description}
                     </div>
                   </div>
                 </div>
 
-                <div className="mkt-demo-status" style={{ '--demo-status-color': SAMPLE_REPORT.noteColor }}>
-                  <b>{SAMPLE_REPORT.scoreLabel}</b>
-                  <span style={{ fontSize: 13, color: 'var(--ink-200)' }}>
-                    Scanned in {SAMPLE_REPORT.scanTime} · same run shown in the video
+                <div className="mkt-demo-status" style={{ '--demo-status-color': "var(--signal-success)" }}>
+                  <b>Scanned in {report.scanTime}</b>
+                  <span style={{ fontSize: 13, color: 'var(--ink-200)', marginLeft: '-2px' }}>
+                    ·&nbsp; same run shown in the video
                   </span>
                 </div>
 
-                <a className="mkt-btn-primary" style={{ marginTop: 22, width: '100%' }} href={SAMPLE_REPORT.pdfUrl} download>
+                <a className="mkt-btn-primary" style={{ marginTop: 22, width: '100%' }} href={report.pdfUrl} download>
                   Download sample report (PDF)
                 </a>
               </div>
             </Reveal>
 
             <Reveal delay={0.14}>
-              <div className="mkt-demo-video">
+              <div className="mkt-demo-video" style={{ marginTop: report.videoMarjinTop }}>
                 {isPlaying ? (
-                  <video ref={videoRef} src={DEMO_VIDEO.src} controls playsInline />
+                  <video ref={videoRef} src={report.videoLink} controls playsInline />
                 ) : (
                   <>
                     <img
-                      src={DEMO_VIDEO.poster}
-                      alt={`Demo: scanning ${SAMPLE_REPORT.repo}`}
+                      src={report.videoThumbnail}
+                      alt={`Demo: scanning ${report.repo}`}
                       className="mkt-demo-poster-img"
                     />
                     <div className="mkt-demo-poster-scrim" aria-hidden="true" />
                     <button type="button" className="mkt-demo-play-btn" onClick={playDemo} aria-label="Play demo video">
                       <svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" /></svg>
                     </button>
-                    <div className="mkt-demo-duration">{DEMO_VIDEO.duration}</div>
+                    <div className="mkt-demo-duration">{report.videoDuration}</div>
                   </>
                 )}
               </div>
             </Reveal>
+            </>
+            ))}
           </div>
         </div>
 
