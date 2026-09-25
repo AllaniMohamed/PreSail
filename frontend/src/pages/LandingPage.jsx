@@ -14,21 +14,19 @@ const STEPS = [
 const RING_CIRCUMFERENCE = 282.7; // 2 * π * 45, matches the existing score ring
 
 export default function LandingPage() {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const location = useLocation();
   const { login, openLogin, goToPreflight, theme } = useOutletContext();
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playingReportIndex, setPlayingReportIndex] = useState(null);
   const videoRef = useRef(null);
 
-  const ringOffset = RING_CIRCUMFERENCE * (1 - SAMPLE_REPORTS[0].score / 100);
-
-  const playDemo = () => setIsPlaying(true);
+  const ringOffset = (score) => RING_CIRCUMFERENCE * (1 - score / 100);
 
   useEffect(() => {
-    if (isPlaying && videoRef.current) {
+    if (playingReportIndex !== null && videoRef.current) {
       videoRef.current.play().catch(() => {});
     }
-  }, [isPlaying]);
+  }, [playingReportIndex]);
 
   // Support /#how-it-works deep links from other marketing pages.
   useEffect(() => {
@@ -131,7 +129,7 @@ export default function LandingPage() {
                         stroke={report.scoreColor}
                         strokeWidth="8" strokeLinecap="round"
                         strokeDasharray="282.7"
-                        strokeDashoffset={ringOffset}
+                        strokeDashoffset={ringOffset(report.score)}
                       />
                     </svg>
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
@@ -166,8 +164,15 @@ export default function LandingPage() {
 
             <Reveal delay={0.14}>
               <div className="mkt-demo-video" style={{ marginTop: report.videoMarjinTop }}>
-                {isPlaying ? (
-                  <video ref={videoRef} src={report.videoLink} controls playsInline />
+                {playingReportIndex === i ? (
+                  <video
+                    ref={(node) => {
+                      videoRef.current = node;
+                    }}
+                    src={report.videoLink}
+                    controls
+                    playsInline
+                  />
                 ) : (
                   <>
                     <img
@@ -176,7 +181,7 @@ export default function LandingPage() {
                       className="mkt-demo-poster-img"
                     />
                     <div className="mkt-demo-poster-scrim" aria-hidden="true" />
-                    <button type="button" className="mkt-demo-play-btn" onClick={playDemo} aria-label="Play demo video">
+                    <button type="button" className="mkt-demo-play-btn" onClick={() => setPlayingReportIndex(i)} aria-label="Play demo video">
                       <svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" /></svg>
                     </button>
                     <div className="mkt-demo-duration">{report.videoDuration}</div>

@@ -2,6 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Open Graph (used by Facebook, LinkedIn, Discord, Slack, etc.) -->
+    <meta property="og:title" content="Preflight - Deployment Readiness Analyzer" />
+    <meta property="og:description" content="Preflight analyzes a GitHub repository and scores its deployment readiness across security, containerization, CI/CD, configuration, and code quality, with Dockerfile recommendations." />
+    <meta property="og:url" content="https://preflight.dpdns.org" />
+    <meta property="og:image" content="https://preflight.dpdns.org/meta/og-image-v2.png" />
+    <meta property="og:type" content="website" />
+
+    <!-- Twitter Card (used by X/Twitter) -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Preflight - Deployment Readiness Analyzer" />
+    <meta name="twitter:description" content="Preflight analyzes a GitHub repository and scores its deployment readiness across security, containerization, CI/CD, configuration, and code quality, with Dockerfile recommendations." />
+    <meta name="twitter:image" content="https://preflight.dpdns.org/meta/og-image-v2.png" />
+
     <script>
       if (localStorage.theme === 'light' ||
           (!('theme' in localStorage) && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
