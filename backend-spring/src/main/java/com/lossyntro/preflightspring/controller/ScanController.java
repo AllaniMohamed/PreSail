@@ -3,6 +3,7 @@ package com.lossyntro.preflightspring.controller;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.exception.InsufficientCreditsException;
 import com.lossyntro.preflightspring.repository.UserRepository;
+import com.lossyntro.preflightspring.service.CreditResetJobService;
 import com.lossyntro.preflightspring.service.CreditService;
 import com.lossyntro.preflightspring.service.GithubAppService;
 import com.lossyntro.preflightspring.service.TokenEncryptionService;
@@ -39,6 +40,7 @@ public class ScanController {
     private final UserRepository userRepository;
     private final TokenEncryptionService tokenEncryptionService;
     private final CreditService creditService;
+    private final CreditResetJobService creditResetJobService;
 
     @Value("${internal.api.key}")
     private String internalApiKey;
@@ -59,7 +61,7 @@ public class ScanController {
         // (unlimited), so this is a null-safe check.
         Integer remaining = creditService.getRemaining(user.getId());
         if (remaining != null && remaining <= 0) {
-            throw new InsufficientCreditsException();
+            throw creditResetJobService.insufficientCreditsException(user.getGithubId());
         }
 
         // -- private-repo gate --------------------------------------------------

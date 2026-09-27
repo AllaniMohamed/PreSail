@@ -3,6 +3,7 @@ package com.lossyntro.preflightspring.controller;
 import com.lossyntro.preflightspring.dto.CurrentLoginResponse;
 import com.lossyntro.preflightspring.entity.MarketingContact;
 import com.lossyntro.preflightspring.entity.User;
+import com.lossyntro.preflightspring.repository.CreditResetJobRepository;
 import com.lossyntro.preflightspring.repository.MarketingContactRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
 import jakarta.servlet.ServletException;
@@ -25,6 +26,7 @@ import java.util.Map;
 public class AuthController {
 
     private final UserRepository userRepository;
+    private final CreditResetJobRepository creditResetJobRepository;
     private final MarketingContactRepository marketingContactRepository;
 
     @GetMapping("/login")
@@ -80,6 +82,7 @@ public class AuthController {
             marketingContactRepository.save(contact);
         }
 
+        creditResetJobRepository.deleteByGithubIdInBatch(githubId);
         userRepository.delete(user);
         req.logout();
         return ResponseEntity.ok(Map.of("message", "Account deleted"));

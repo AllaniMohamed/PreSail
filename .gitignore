@@ -10,3 +10,4 @@ logs/
 .env*
 !.env.*.example
 *.pem
+init-scripts/*.sql

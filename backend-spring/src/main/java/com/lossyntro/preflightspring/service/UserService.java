@@ -18,6 +18,7 @@ public class UserService {
     private final TokenEncryptionService tokenEncryptionService;
     private final GithubApiService githubApiService;
     private final SignupHistoryRepository signupHistoryRepository;
+    private final CreditResetJobService creditResetJobService;
 
     @Transactional
     public void upsertFromGithubLogin(Long githubId, String githubLogin,
@@ -45,6 +46,9 @@ public class UserService {
             SignupHistory signupHistory = new SignupHistory();
             signupHistory.setGithubId(githubId);
             signupHistoryRepository.save(signupHistory);
+        }
+        else{
+            creditResetJobService.createJob(githubId);
         }
 
         userRepository.save(user);

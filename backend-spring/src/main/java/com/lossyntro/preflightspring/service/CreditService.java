@@ -17,6 +17,7 @@ public class CreditService {
 
     private final UserRepository userRepository;
     private final CreditTransactionRepository transactionRepository;
+    private final CreditResetJobService creditResetJobService;
 
     public Integer getRemaining(Long userId) {
         User user = userRepository.findById(userId)
@@ -24,20 +25,41 @@ public class CreditService {
         return user.getCredits(); // null = unlimited, if you ever want that escape hatch again
     }
 
+    public void resetCredits(Long githubId){
+        User user = userRepository.findByGithubId(githubId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        userRepository.resetCredits(githubId, User.DEFAULT_CREDITS);
+    }
+
     @Transactional
     public DecrementResult decrementIfNotAlreadyProcessed(Long userId, String jobId) {
         if (transactionRepository.existsByJobId(jobId)) {
-            // Already charged for this exact job -- a retry, not a new charge.
             return new DecrementResult(getRemaining(userId), false);
         }
 
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        Integer oldCredits = user.getCredits();
+
         int updated = userRepository.decrementIfPositive(userId);
         if (updated == 0) {
-            throw new InsufficientCreditsException();
+            throw creditResetJobService.insufficientCreditsException(user.getGithubId());
+        }
+
+        // Reload to see the new value (the bulk update bypassed the context)
+        User refreshed = userRepository.findById(userId).orElseThrow();
+        Integer newCredits = refreshed.getCredits();
+
+        Long githubId = refreshed.getGithubId();
+        if (oldCredits > newCredits
+                && newCredits < User.DEFAULT_CREDITS
+                && !creditResetJobService.hasPendingJob(githubId)) {
+            creditResetJobService.createJob(githubId);
         }
 
         transactionRepository.save(newTransaction(userId, jobId));
-        return new DecrementResult(getRemaining(userId), true);
+        return new DecrementResult(newCredits, true);
     }
 
     private CreditTransaction newTransaction(Long userId, String jobId) {

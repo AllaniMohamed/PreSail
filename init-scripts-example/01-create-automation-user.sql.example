@@ -1,0 +1,17 @@
+-- init-scripts/01-create-automation-user.sql
+
+-- 1. Create the user with a secure password
+CREATE USER automation_user WITH PASSWORD 'your_secure_password_here';
+
+-- 2. Connect to your specific database and grant access
+GRANT CONNECT ON DATABASE your_database_name TO automation_user;
+
+-- 3. Grant usage on the public schema
+GRANT USAGE ON SCHEMA public TO automation_user;
+
+-- 4. Grant SELECT privilege on ALL existing tables
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO automation_user;
+
+-- 5. Crucial: Ensure FUTURE tables created by Hibernate automatically get SELECT access
+ALTER DEFAULT PRIVILEGES IN SCHEMA public 
+GRANT SELECT ON TABLES TO automation_user;

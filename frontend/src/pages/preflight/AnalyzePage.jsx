@@ -58,6 +58,20 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     return () => clearInterval(t);
   }, [installPopup]);
 
+  function detectNextCreditResetWhen(errorMessage) {
+    if (errorMessage.startsWith("RESET_TIME:")) {
+      const date = new Date(Number(errorMessage.slice('RESET_TIME:'.length)));
+      const formattedDate = date.toLocaleString('en-GB', {
+        month: 'long',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      return "Open Beta gives you 3 credits every 48 hours. Please try again after " + formattedDate + ".";
+    }
+    return errorMessage;
+  }
+
   function handleInstallClick(e) {
     if (!installPrompt) return;
     // Open programmatically rather than letting the anchor navigate: only
@@ -147,6 +161,10 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
       return pollJobStatus(path); // full retry budget resets on real contact
     }
 
+    if (res.status === 402){
+      throw new Error(detectNextCreditResetWhen(parsed.message));
+    }
+
     if (!res.ok) {
       // A real, well-formed error body from our own backend -- the job
       // actually failed. Retrying won't change that, so fail immediately.
@@ -184,6 +202,9 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
       queued = await res.json();
     } catch (_) {
       throw new Error(`Server returned non-JSON response (HTTP ${res.status}).`);
+    }
+    if(res.status === 402){
+      throw new Error(detectNextCreditResetWhen(queued.message))
     }
     if (!res.ok) {
       throw new Error(queued.error || `Server error ${res.status}`);
@@ -237,6 +258,9 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
         scanQueued = await scanRes.json();
       } catch (_) {
         throw new Error(`Server returned non-JSON response (HTTP ${scanRes.status}).`);
+      }
+      if(scanRes.status === 402){
+        throw new Error(detectNextCreditResetWhen(scanQueued.message))
       }
       if (!scanRes.ok) {
         if (scanQueued.install_url) {
