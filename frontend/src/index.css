@@ -670,6 +670,8 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
   align-items: center;
   gap: 10px;
   cursor: pointer;
+  font: inherit;
+  text-align: left;
   border-radius: 10px;
   transition:
     background 0.2s ease,
@@ -744,7 +746,7 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
   top: calc(100% + 12px);
   right: 0;
 
-  width: 320px;
+  width: min(320px, calc(100vw - 32px));
 
   padding: 20px;
 
@@ -774,8 +776,18 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
   z-index: 500;
 }
 
-/* Show when hovering the user area */
-.app-header__user-wrapper:hover .user-profile-popover {
+/* Hover on desktop; explicit toggle on touch and keyboard. */
+@media (hover: hover) and (pointer: fine) {
+  .app-header__user-wrapper:hover .user-profile-popover {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-header__user-wrapper.is-open .user-profile-popover {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -1008,6 +1020,12 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
 
   .app-header__user {
     padding-right: 7px;
+  }
+
+  .user-profile-popover {
+    width: min(280px, calc(100vw - 24px));
+    padding: 16px;
+    border-radius: 12px;
   }
 
   .app-header__username {

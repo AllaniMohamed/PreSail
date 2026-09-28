@@ -1,8 +1,8 @@
-function UserProfilePopover({ user }) {
+function UserProfilePopover({ user, id }) {
   if (!user) return null;
 
   return (
-    <div className="user-profile-popover">
+    <div className="user-profile-popover" id={id}>
       <div className="user-profile-popover__header">
         {user.avatarUrl ? (
           <img

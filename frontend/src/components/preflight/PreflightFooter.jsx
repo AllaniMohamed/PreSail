@@ -11,7 +11,7 @@ export default function PreflightFooter() {
   return (
     <footer className="preflight-footer">
       <div className="preflight-footer__brand">
-        Made by <b>LosSyntro</b> · © {year} Preflight
+        © {year} Preflight
         <span className="preflight-footer__badge">Beta</span>
       </div>
       <div className="preflight-footer__links">
