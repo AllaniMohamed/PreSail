@@ -6,6 +6,11 @@ function UserProfileTicket({ user }) {
     const wrapperRef = useRef(null);
     const popoverId = useId();
 
+    const togglePopover = () => {
+        if (window.matchMedia('(max-width: 860px), (hover: none)').matches) return;
+        setIsOpen((open) => !open);
+    };
+
     useEffect(() => {
         if (!isOpen) return undefined;
 
@@ -30,7 +35,7 @@ function UserProfileTicket({ user }) {
             <button
                 type="button"
                 className="app-header__user"
-                onClick={() => setIsOpen((open) => !open)}
+                onClick={togglePopover}
                 aria-expanded={isOpen}
                 aria-controls={popoverId}
                 aria-label={`Account details for ${user.name}`}
@@ -51,11 +56,9 @@ function UserProfileTicket({ user }) {
                 {user.name}
             </span>
 
-            {user.credits != null && (
-                <span className="app-header__credits">
-                {user.credits} 🪙
-                </span>
-            )}
+            <span className="app-header__credits">
+                {user.credits ?? 0} 🪙
+            </span>
             </button>
 
             <UserProfilePopover user={user} id={popoverId} />

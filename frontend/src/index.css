@@ -356,6 +356,7 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
 .preflight-page {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -508,12 +509,19 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
 }
 
 .analyze-main .input-card h1 {
-  margin: 0 0 8px;
   color: var(--bright);
   font-family: var(--sans);
   font-size: clamp(1.35rem, 2vw, 1.65rem);
   font-weight: 600;
   letter-spacing: -0.035em;
+}
+
+.analyze-main .input-card h1:not(.mobile){
+  margin: 0 0 8px;
+}
+
+.analyze-main .input-card h1.mobile{
+  margin: 0 0 20px;
 }
 
 .analyze-main .input-card p {
@@ -1022,16 +1030,6 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
     padding-right: 7px;
   }
 
-  .user-profile-popover {
-    width: min(280px, calc(100vw - 24px));
-    padding: 16px;
-    border-radius: 12px;
-  }
-
-  .app-header__username {
-    display: none;
-  }
-
   .app-header__credits {
     border-left: 0;
     padding-left: 0;
@@ -1047,7 +1045,18 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
 
   .analyze-main .pipeline {
     overflow-x: auto;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
     padding-bottom: 4px;
+  }
+
+  .install-prompt-btns{
+    margin-top: 15px;
+  }
+
+  .analyze-main .pipeline::-webkit-scrollbar {
+    display: none;
   }
 
   .analyze-main .pipe-step {
@@ -1060,10 +1069,52 @@ main { width: 100%; padding-right: 24px; padding-left: 24px; display: flex; flex
   }
 
   .analyze-main .ring-wrap {
-    align-self: flex-start;
+    align-self: center;
   }
 
   .analyze-main .card {
     padding: 18px;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-header__user-wrapper {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-header__user-wrapper::after {
+    display: none;
+  }
+
+  .app-header__user {
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .app-header__username {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-header__credits {
+    flex: 0 0 auto;
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+    font-size: 0.68rem;
+  }
+
+  .app-header__avatar {
+    flex: 0 0 34px;
+  }
+
+  .app-header__user-wrapper .user-profile-popover {
+    display: none !important;
   }
 }

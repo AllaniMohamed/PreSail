@@ -285,9 +285,7 @@
   .mkt-nav-links > .mkt-navlink { min-height: 40px; padding: 10px 12px; text-align: left; }
   .mkt-nav-links > .mkt-nav-divider,
   .mkt-nav-links > .mkt-theme-toggle { display: none; }
-  .mkt-nav-links .app-header__user-wrapper { position: relative; align-self: flex-start; }
-  .mkt-nav-links .user-profile-popover { top: auto; right: auto; bottom: calc(100% + 8px); left: 0; width: min(280px, calc(100vw - 56px)); padding: 16px; border-radius: 12px; transform-origin: bottom left; }
-  .mkt-nav-links .user-profile-popover::before { top: auto; right: auto; bottom: -6px; left: 24px; transform: rotate(225deg); }
+  .mkt-nav-links .app-header__user-wrapper { position: relative; align-self: stretch; }
   .mkt-nav-links > .mkt-btn-primary { width: 100%; margin-top: 4px; }
   .mkt-section-inner { padding: 80px 20px; }
   .mkt-report-grid { padding: 80px 20px; }

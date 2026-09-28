@@ -9,6 +9,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   const { setIsAnalyzingContext } = useOutletContext()
   const [reportData, setReportData] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [showHint, setShowHint] = useState(true)
   // isAnalyzing (state) drives the UI; this ref is the actual re-entrancy
   // guard. State updates aren't synchronous, so a double-click or a held
   // Enter key (onKeyDown auto-repeat) can call analyze() again before the
@@ -91,8 +92,23 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     const el = document.getElementById(`step-${name}`);
     if (!el) return;
     el.className = `pipe-step ${state !== 'idle' ? state : ''}`;
+    if (name === 'analyze' && state === 'active') scrollPipeline('end');
   }
   function resetPipeline() { STEPS.forEach(s => setStep(s, 'idle')); }
+
+  function scrollPipeline(edge) {
+    if (!window.matchMedia('(max-width: 640px)').matches) return;
+    const pipeline = document.getElementById('pipeline');
+    if (!pipeline) return;
+
+    const target = edge === 'end' ? pipeline.scrollWidth : 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      pipeline.scrollLeft = target;
+    } else {
+      pipeline.scrollTo({ left: target, behavior: 'smooth' });
+    }
+  }
+
   function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
 
   function scoreColor(s) {
@@ -219,6 +235,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     analyzingRef.current = false;
     setIsAnalyzing(false);
     setIsAnalyzingContext(false);
+    if(window.matchMedia('(max-width: 640px)').matches) setShowHint(false);
     if (getCredits() != null) onCreditsUpdate?.(getCredits() - 1);
   }
 
@@ -237,6 +254,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
 
     document.getElementById('errorBox').style.display = 'none';
     document.getElementById('pipeline').style.display = 'flex';
+    scrollPipeline('start');
     resetPipeline();
 
     // "fetch" and "detect" now track the real /scan call + poll (GitHub
@@ -397,8 +415,8 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
   return (
     <main className="analyze-main">
       <section className="input-card">
-        <h1>Is this repo ready to deploy?</h1>
-        <p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>
+        <h1 className={showHint ? "mobile" : ""}>Is this repo ready to deploy?</h1>
+        {showHint && (<p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>)}
         <div className="input-row">
           <label className="sr-only" htmlFor="repoUrl">GitHub repository URL</label>
           <input id="repoUrl" className="url-input" type="text" onKeyDown={(e) => e.key === 'Enter' && analyze()} placeholder="https://github.com/owner/repo" />
@@ -480,7 +498,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
             then run the scan again — no credit is used until an analysis completes.
             If the URL is simply wrong, fix it and re-run; we can't tell the two apart.
           </p>
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'end', alignItems: 'center' }}>
+          <div className='install-prompt-btns' style={{ display: 'flex', gap: '0.75rem', justifyContent: 'end', alignItems: 'center' }}>
             <button className="btn-analyze btn-analyze--primary"
               style={{
                   textDecoration: 'none', fontFamily: 'var(--mono)',
