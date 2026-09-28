@@ -27,8 +27,20 @@ public class MarketingContact {
 
     @CreationTimestamp
     @Column(name = "consented_at", updatable = false)
-    private Instant consented_at = Instant.now();
+    private Instant consentedAt = Instant.now();
 
-    @Column
-    private Instant unsubscribed_at;
+    @Column(name = "unsubscribed_at")
+    private Instant unsubscribedAt;
+
+    @Column(unique = true, nullable = false)
+    private String unsubscribeToken;
+
+    public boolean isSubscribed(){
+        return status == MarketingStatus.SUBSCRIBED;
+    }
+
+    public void unsubscribe(){
+        setStatus(MarketingStatus.UNSUBSCRIBED);
+        setUnsubscribedAt(Instant.now());
+    }
 }

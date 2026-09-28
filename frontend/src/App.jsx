@@ -5,6 +5,7 @@ import LandingLayout from "./layouts/LandingLayout.jsx";
 import LoadingIndicator from "./components/LoadingIndicator.jsx";
 import LegalPage from './pages/LegalPage.jsx';
 import GithubAppInstalledPage from './pages/preflight/GithubAppInstalledPage.jsx';
+import UnsubscribePage from './pages/preflight/UnsubscribePage.jsx';
 
 const AnalyzePage = lazy(() => import('./pages/preflight/AnalyzePage.jsx'));
 const PreflightLayout = lazy(() => import('./layouts/PreflightLayout.jsx'));
@@ -91,6 +92,7 @@ function AppRoutes({ user, getCredits, updateCredits, toggleTheme, theme }) {
         </Route>
 
         <Route path="/github-app/setup" element={<GithubAppInstalledPage />} />
+        <Route path="/unsubscribe" element={<UnsubscribePage />} />
 
         <Route path="/main" element={
           <ProtectedRoute>

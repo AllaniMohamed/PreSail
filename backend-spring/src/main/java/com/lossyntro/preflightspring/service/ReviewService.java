@@ -6,7 +6,7 @@ import com.lossyntro.preflightspring.entity.Review;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.ReferralCodeRepository;
 import com.lossyntro.preflightspring.repository.ReviewRepository;
-import com.lossyntro.preflightspring.utils.ReferralCodeGenerator;
+import com.lossyntro.preflightspring.utils.CodeGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -43,9 +43,9 @@ public class ReviewService {
 
         boolean hasReferral = referralCodeRepository.existsByRelatedGithubId(user.getGithubId());
         if(!hasReferral){
-            String code = ReferralCodeGenerator.generate();
+            String code = CodeGenerator.generateReferralCode();
             while (referralCodeRepository.existsByUserCode(code)){
-                code = ReferralCodeGenerator.generate();
+                code = CodeGenerator.generateReferralCode();
             }
 
             ReferralCode referralCode = new ReferralCode();
@@ -60,7 +60,10 @@ public class ReviewService {
             Map<String, Object> payload = new HashMap<>();
             payload.put("template","review");
             payload.put("to",user.getEmail());
-            payload.put("data",Map.of("code",code));
+
+            Map<String, String> data = new HashMap<>();
+            data.put("code",code); data.put("name",user.getName());
+            payload.put("data",data);
 
             try{
                 ResponseEntity<Map> resp = restTemplate().postForEntity(

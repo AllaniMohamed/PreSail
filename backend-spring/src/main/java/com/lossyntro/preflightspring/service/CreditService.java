@@ -28,7 +28,9 @@ public class CreditService {
     public void resetCredits(Long githubId){
         User user = userRepository.findByGithubId(githubId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        userRepository.resetCredits(githubId, User.DEFAULT_CREDITS);
+        if(user.getCredits() < User.DEFAULT_CREDITS) {
+            userRepository.resetCredits(githubId, User.DEFAULT_CREDITS);
+        }
     }
 
     @Transactional

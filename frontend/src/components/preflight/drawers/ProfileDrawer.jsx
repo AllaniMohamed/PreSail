@@ -35,7 +35,7 @@ function DeleteAccountModal({ userName, hasEmail, keepMarketing, onKeepMarketing
             />
             <span>
               Keep my email so Preflight can send me product updates and offers.
-              {/* <small>Optional. You can unsubscribe at any time.</small> */}
+              <small>Optional. You can unsubscribe at any time.</small>
             </span>
           </label>
         )}

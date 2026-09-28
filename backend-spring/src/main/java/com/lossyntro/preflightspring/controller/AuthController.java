@@ -1,11 +1,10 @@
 package com.lossyntro.preflightspring.controller;
 
 import com.lossyntro.preflightspring.dto.CurrentLoginResponse;
-import com.lossyntro.preflightspring.entity.MarketingContact;
 import com.lossyntro.preflightspring.entity.User;
 import com.lossyntro.preflightspring.repository.CreditResetJobRepository;
-import com.lossyntro.preflightspring.repository.MarketingContactRepository;
 import com.lossyntro.preflightspring.repository.UserRepository;
+import com.lossyntro.preflightspring.service.MarketingContactService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,7 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final CreditResetJobRepository creditResetJobRepository;
-    private final MarketingContactRepository marketingContactRepository;
+    private final MarketingContactService marketingContactService;
 
     @GetMapping("/login")
     public ResponseEntity<Void> login() {
@@ -73,14 +72,7 @@ public class AuthController {
         User user = userRepository.findByGithubId(githubId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        String email = user.getEmail();
-        boolean alreadyMarketing = marketingContactRepository.existsByEmail(email);
-        if(keepMarketing && email != null && !email.isBlank() && !alreadyMarketing){
-            MarketingContact contact = new MarketingContact();
-            contact.setName(user.getName());
-            contact.setEmail(email);
-            marketingContactRepository.save(contact);
-        }
+        if(keepMarketing) marketingContactService.newContact(user);
 
         creditResetJobRepository.deleteByGithubIdInBatch(githubId);
         userRepository.delete(user);

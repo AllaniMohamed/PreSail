@@ -62,7 +62,7 @@ app.post("/api/send", requireInternalKey, async (req, res) => {
     return res.status(400).json({ error: "invalid template data" });
   }
  
-  const { subject, html, text, replyTo } = rendered;
+  const { subject, html, text, replyTo, headers } = rendered;
  
   try {
     const result = await mg.messages.create(MAILGUN_DOMAIN, {
@@ -72,6 +72,7 @@ app.post("/api/send", requireInternalKey, async (req, res) => {
       ...(html ? { html } : {}),
       ...(text ? { text } : {}),
       ...(replyTo ? { "h:Reply-To": replyTo } : {}),
+      ...(headers ? Object.fromEntries(Object.entries(headers).map(([k, v]) => [`h:${k}`, v])) : {})
     });
     res.json({ success: true, id: result.id });
   } catch (error) {

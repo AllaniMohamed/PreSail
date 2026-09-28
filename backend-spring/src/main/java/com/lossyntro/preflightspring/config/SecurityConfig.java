@@ -20,7 +20,8 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, InternalApiKeyFilter internalApiKeyFilter) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/oauth2/**", "/login/**", "/api/internal/**", "/api/auth/login").permitAll()
+                        .requestMatchers("/actuator/health", "/oauth2/**", "/login/**", "/api/internal/**",
+                                "/api/auth/login", "/api/marketing/unsubscribe").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(restAuthenticationEntryPoint))

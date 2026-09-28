@@ -1,4 +1,5 @@
 import { escapeHtml } from "./escapeHtml.js";
+import { URLS } from "./urls.js"
 
 // Static marketing policy, not request data — kept here so Spring doesn't
 // need to know about tiers or resend them on every call. Discount applies
@@ -8,9 +9,6 @@ const DISCOUNT_TIERS = [
   { uses: 3, discount: "20%" },
   { uses: 5, discount: "35%", isMax: true },
 ];
-
-const LOGO_URL = "https://preflight.dpdns.org/email/logo.png"; // TODO: point at the real asset URL
-const SITE_URL = "https://preflight.dpdns.org";
 
 function tiersRowsHtml() {
   return DISCOUNT_TIERS.map((tier, i) => {
@@ -44,8 +42,8 @@ export function reviewTemplate({ code, name } = {}) {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;">
         <tr>
           <td style="padding-bottom:28px;text-align:center;">
-            <a href="${SITE_URL}" target="_blank" style="text-decoration:none;">
-              <img src="${LOGO_URL}" width="32" height="32" alt="Preflight" style="display:inline-block;vertical-align:middle;border:0;border-radius:6px;" />
+            <a href="${URLS.SITE_URL}" target="_blank" style="text-decoration:none;">
+              <img src="${URLS.LOGO_URL}" width="32" height="32" alt="Preflight" style="display:inline-block;vertical-align:middle;border:0;border-radius:6px;" />
               <span style="display:inline-block;vertical-align:middle;margin-left:8px;font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#eef2ff;">Pre<span style="color:#0b82f9;">Flight</span></span>
             </a>
           </td>
@@ -97,7 +95,7 @@ export function reviewTemplate({ code, name } = {}) {
         <tr>
           <td style="padding-top:26px;text-align:center;">
             <p style="margin:0;font-family:'Inter',-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:#5c6a88;">
-              — The Preflight team · <a href="${SITE_URL}" style="color:#5c6a88;text-decoration:underline;">preflight.dpdns.org</a>
+              — The Preflight team · <a href="${URLS.SITE_URL}" style="color:#5c6a88;text-decoration:underline;">preflight.dpdns.org</a>
             </p>
           </td>
         </tr>
