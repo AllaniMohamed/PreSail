@@ -4,7 +4,7 @@
 // activePanel state. Clicking the already-active icon closes it.
 import { FileText, StarPlus, MessageSquarePlus, CircleUserRound } from 'lucide-react';
 
-const DISCORD_INVITE = 'https://discord.gg/qW4aDNt7MC';
+const DISCORD_INVITE = 'https://discord.gg/53zcKz4awr';
 
 function Discord(props) {
   return (
