@@ -4,8 +4,12 @@ import { Client, Pool } from "pg";
 
 const DATABASE_URL = process.env.DATABASE_URL; // read-only user
 const SPRING       = process.env.SPRING_URL;
-const KEY          = process.env.INTERNAL_KEY;
+const KEY          = process.env.INTERNAL_API_KEY;
 const PORT = process.env.PORT || 8083
+
+if (!KEY) {
+  throw new Error("INTERNAL_API_KEY must be set for Spring internal API requests");
+}
 
 // ---------- pools ----------
 const readPool = new Pool({ connectionString: DATABASE_URL, max: 4 });
