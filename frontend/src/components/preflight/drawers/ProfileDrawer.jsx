@@ -21,7 +21,7 @@ function DeleteAccountModal({ userName, hasEmail, keepMarketing, onKeepMarketing
         </div>
         <h2 id="delete-account-title" className="confirm-modal__title">Delete your account?</h2>
         <p className="confirm-modal__text">
-          This permanently deletes <strong>{userName}</strong>'s Preflight account, including
+          This permanently deletes <strong>{userName}</strong>'s Presail account, including
           remaining credits and scan history. This can't be undone.
         </p>
 
@@ -34,7 +34,7 @@ function DeleteAccountModal({ userName, hasEmail, keepMarketing, onKeepMarketing
               disabled={deleting}
             />
             <span>
-              Keep my email so Preflight can send me product updates and offers.
+              Keep my email so Presail can send me product updates and offers.
               <small>Optional. You can unsubscribe at any time.</small>
             </span>
           </label>

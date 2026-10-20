@@ -25,9 +25,10 @@ function PreflightHeader({ user, theme, toggleTheme }) {
         <img
           className="app-header__mark"
           src={theme === 'dark' ? logo_no_text_white : logo_no_text}
-          alt="Preflight"
+          alt="Presail"
+          style={{ scale: 1.4 }}
         />
-        <div className="app-header__name">Pre<span>Flight</span></div>
+        <div className="app-header__name">Pre<span>Sail</span></div>
         <div className="app-header__tagline">Deployment Readiness Analyzer</div>
       </Link>
 

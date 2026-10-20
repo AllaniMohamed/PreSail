@@ -9,7 +9,7 @@ dotenv.config();
 const PORT = process.env.PORT || 8082;
 const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
 const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN;
-const MAILGUN_FROM = `Preflight <no-reply@${MAILGUN_DOMAIN}>`;
+const MAILGUN_FROM = `Presail <no-reply@${MAILGUN_DOMAIN}>`;
 
 if (!INTERNAL_API_KEY) {
   console.error("INTERNAL_API_KEY is not set — refusing to start.");

@@ -25,7 +25,7 @@ function OverviewSection() {
         <div>
             <h1 className="mkt-docs-h1">Overview</h1>
             <p className="mkt-docs-p" style={{ marginTop: 16, fontSize: '15.5px' }}>
-                Preflight inspects a GitHub repository you authorize and returns a structured
+                Presail inspects a GitHub repository you authorize and returns a structured
                 deployment-readiness report: a 0-100 score, a category breakdown, detected stack,
                 ranked issues, prioritized fixes, and a recommended Dockerfile. One check does the work.
             </p>
@@ -54,7 +54,7 @@ function RunningSection() {
                     <b>Paste a GitHub repository URL</b> and start the analysis. Your GitHub authorization determines whether the repository is accessible.
                 </li>
                 <li>
-                    <b>Preflight reads the repository</b>, nothing is executed or modified.
+                    <b>Presail reads the repository</b>, nothing is executed or modified.
                 </li>
                 <li>
                     <b>Inspects configuration, secrets hygiene, dependencies, build setup and runtime

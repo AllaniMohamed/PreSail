@@ -4,7 +4,7 @@ import '@/marketing.css';
 const DOCUMENTS = {
   privacy: {
     title: 'Privacy Policy',
-    intro: 'This draft explains how Preflight handles personal data. It is not legal advice or a final privacy notice.',// [[REQUIRED: legal entity that operates the service, and a privacy contact.]]',
+    intro: 'This draft explains how Presail handles personal data. It is not legal advice or a final privacy notice.',// [[REQUIRED: legal entity that operates the service, and a privacy contact.]]',
     sections: [
       ['Information we collect about you', [
         'Account information: when you sign in with GitHub, we receive your GitHub user ID, username, profile picture, and email address (if GitHub provides one). We store a GitHub access token for your account in encrypted form so the service can read repositories on your behalf.',
@@ -29,7 +29,7 @@ const DOCUMENTS = {
         //'[[REQUIRED: retention and deletion schedule for access tokens, analysis jobs, reports, feedback, analytics data, and activity records, and confirmation of what account deletion removes.]]'
       ]],
       ['Your choices and requests', [
-        'You can sign out at any time and delete your account from within the app. You can also revoke access for Preflight in your GitHub settings.'//, and unsubscribe from updates using the link in our emails.',
+        'You can sign out at any time and delete your account from within the app. You can also revoke access for Presail in your GitHub settings.'//, and unsubscribe from updates using the link in our emails.',
         //'[[REQUIRED: privacy contact, how requests are handled, response timeframe, and any additional rights workflow for users in the operator’s jurisdiction.]]'
       ]],
       /*['Required owner inputs', [
@@ -39,9 +39,9 @@ const DOCUMENTS = {
   },
   terms: {
     title: 'Terms of Service',
-    intro: 'This draft describes the Preflight service. It is not a complete legal service agreement.',// [[REQUIRED: legal entity, governing law, support contact, notice address, and dispute provisions.]]',
+    intro: 'This draft describes the Presail service. It is not a complete legal service agreement.',// [[REQUIRED: legal entity, governing law, support contact, notice address, and dispute provisions.]]',
     sections: [
-      ['Service description', ['Preflight is a repository readiness audit tool. It reads a GitHub repository, identifies configuration and deployment evidence, and produces a report with findings, scores, and recommendations. No warranty, service-level commitment, or indemnification terms have been defined yet.']],
+      ['Service description', ['Presail is a repository readiness audit tool. It reads a GitHub repository, identifies configuration and deployment evidence, and produces a report with findings, scores, and recommendations. No warranty, service-level commitment, or indemnification terms have been defined yet.']],
       ['Accounts and GitHub access', ['You sign in with your GitHub account. You may only submit repositories that you have the right to access and to disclose to us and to the AI provider described in the Privacy Policy.']],
       ['Credits',/* and pricing',*/ ['Audits are limited by a per-account credit balance.']],// Paid plans are not currently active.']],// [[REQUIRED: pricing, payment provider, and refund/cancellation terms before any paid plan is offered.]]']],
       ['User responsibility', ['You are responsible for the repositories you submit, including any secrets they contain, and for decisions you make based on a report. See the Privacy Policy for how repository content is handled.']],
@@ -51,7 +51,7 @@ const DOCUMENTS = {
   },
   cookies: {
     title: 'Cookie Policy',
-    intro: 'This page describes the cookies and browser storage Preflight uses. It is not a complete cookie compliance notice.',// [[REQUIRED: confirm the production cookie domain, deployment environment, and any cookies added outside the application code.]]',
+    intro: 'This page describes the cookies and browser storage Presail uses. It is not a complete cookie compliance notice.',// [[REQUIRED: confirm the production cookie domain, deployment environment, and any cookies added outside the application code.]]',
     sections: [
       ['Sign-in session', ['We use a session cookie to keep you signed in and to authenticate your requests. Sessions expire after a period of inactivity.']],
       ['Browser storage', ['We store your theme preference in your browser local storage. It is not a cookie and is used only for display preferences.']],

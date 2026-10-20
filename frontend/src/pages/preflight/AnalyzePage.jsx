@@ -416,7 +416,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     <main className="analyze-main">
       <section className="input-card">
         <h1 className={showHint ? "mobile" : ""}>Is this repo ready to deploy?</h1>
-        {showHint && (<p>Paste any public GitHub repository URL. Preflight fetches the file tree, reads key configs, and produces a structured readiness audit.</p>)}
+        {showHint && (<p>Paste any public GitHub repository URL. Presail fetches the file tree, reads key configs, and produces a structured readiness audit.</p>)}
         <div className="input-row">
           <label className="sr-only" htmlFor="repoUrl">GitHub repository URL</label>
           <input id="repoUrl" className="url-input" type="text" onKeyDown={(e) => e.key === 'Enter' && analyze()} placeholder="https://github.com/owner/repo" />
@@ -493,8 +493,8 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
         <section className="card service-picker" style={{ maxWidth: '60rem', margin: '0 auto 1.5rem' }}>
           <div className="card-title">Private repository detected</div>
           <p style={{ color: 'var(--ink-400)', marginTop: '-0.25rem' }}>
-            Preflight can't access <b>{installPrompt.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</b>.
-            If it's private, install the Preflight GitHub App on the account or organization that owns it,
+            Presail can't access <b>{installPrompt.repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</b>.
+            If it's private, install the Presail GitHub App on the account or organization that owns it,
             then run the scan again — no credit is used until an analysis completes.
             If the URL is simply wrong, fix it and re-run; we can't tell the two apart.
           </p>

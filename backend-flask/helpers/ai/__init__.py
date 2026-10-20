@@ -1,6 +1,6 @@
 """helpers.ai — package version of the old monolithic ai.py."""
 
-from .config import (OPENROUTER_API_KEY, OPENROUTER_MODELS, OPENROUTER_RPM_BUDGET,
+from .config import (OPENROUTER_API_KEY, OPENROUTER_RPM_BUDGET,
                      SUCCESS_COOLDOWN_SECONDS, FAILURE_COOLDOWN_SECONDS,
                      MAX_FILE_SIZE, SOURCE_SAMPLE_MAX_CHARS, MAX_TOTAL_CONTEXT,
                      SCAN_JOB_TIMEOUT_SECONDS, SCAN_RESULT_TTL_SECONDS)

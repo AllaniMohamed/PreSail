@@ -16,7 +16,7 @@ export default function PreflightFooter() {
     <footer className="preflight-footer">
       <div className="preflight-footer__brand-row">
         <div className="preflight-footer__brand">
-          © {year} Preflight
+          © {year} Presail
           <span className="preflight-footer__badge">Beta</span>
         </div>
         <button

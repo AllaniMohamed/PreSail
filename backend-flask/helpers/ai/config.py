@@ -2,14 +2,21 @@ import os
 
 # --- Config ---
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-OPENROUTER_MODELS = [
-    m.strip() for m in os.environ.get(
-        "OPENROUTER_MODELS",
-        # Placeholder defaults -- verify these are still live at
-        # openrouter.ai/models (filter price = 0) before deploying.
-        "openrouter/free"
-    ).split(",") if m.strip()
-]
+
+# Single model id instead of a maintained list. "openrouter/free" is
+# OpenRouter's router alias for "best currently-available free model":
+# it re-resolves per request, so a dead endpoint or a rate-limited
+# provider doesn't poison every attempt the way one stale list entry
+# did. If OpenRouter ever rejects the alias itself -- or you want to pin
+# a specific model again ("provider/name:free") -- override via env;
+# the code never changes.
+OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
+
+# Retry budget for ONE openrouter_post() call. Every non-401 failure
+# (rate limit, provider 5xx, truncation, empty content) spends one
+# attempt. 6 roughly matches the old N-model rotation with its one
+# full retry pass, without the list.
+OPENROUTER_ATTEMPTS = int(os.environ.get("OPENROUTER_ATTEMPTS", "6"))
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 

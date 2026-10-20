@@ -1,6 +1,6 @@
 import requests
 import time
-from .config import OPENROUTER_API_KEY, OPENROUTER_MODELS, MAX_TOKENS_CEILING, OPENROUTER_RETRY_DELAY_SECONDS
+from .config import OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_ATTEMPTS, MAX_TOKENS_CEILING, OPENROUTER_RETRY_DELAY_SECONDS
 from .limits import throttle_openrouter
 from .json_extraction import extract_json_object
 from .report_schema import validate_report
@@ -96,24 +96,32 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
             "Authorization": f"Bearer {OPENROUTER_API_KEY}",
             "Content-Type": "application/json",
             # Optional but recommended by OpenRouter for attribution/rankings.
-            "HTTP-Referer": "https://preflight.dpdns.org",
-            "X-Title": "Preflight",
+            "HTTP-Referer": "https://presail.dpdns.org",
+            "X-Title": "Presail",
         }
         last_error = None
-        # Persists and only grows across the whole rotation -- once we learn
-        # (via a truncation) that this content needs more than the base
-        # budget, every remaining model should start from that learned floor
-        # instead of re-truncating at the original base and burning another
-        # free-tier call to relearn what we already know.
+        # Persists across ALL attempts -- once a truncation proves this
+        # content needs more than the base budget, later attempts start
+        # from that learned floor instead of re-truncating at 8192 and
+        # burning an attempt to relearn it. Still meaningful per-attempt
+        # under the alias: the floor is a property of the CONTENT, and
+        # every routed model that can honor it benefits.
         current_max_tokens = _MAX_OUTPUT_TOKENS
 
-        def _try_all_models():
+        def _try_free_router():
             nonlocal last_error
             nonlocal current_max_tokens
-            for model_id in OPENROUTER_MODELS:
+            for attempt in range(1, OPENROUTER_ATTEMPTS + 1):
+                # Spacing is paid only BETWEEN attempts -- success returns
+                # before the top of the next iteration. Without it, the
+                # Redis RPM throttle alone would happily let all 6 fire
+                # inside one minute window, and instant consecutive retries
+                # mostly serve to hit the same rate-limit wall again.
+                if attempt > 1:
+                    time.sleep(OPENROUTER_RETRY_DELAY_SECONDS)
                 throttle_openrouter()
                 payload = {
-                    "model": model_id,
+                    "model": OPENROUTER_MODEL,
                     "messages": messages,
                     "temperature": temperature,
                     "max_tokens": current_max_tokens,
@@ -128,32 +136,38 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
                     continue
 
                 if r.status_code == 401:
+                    # Deterministic failure -- no number of retries fixes a
+                    # bad key, and 6 identical 401s just burn worker time.
                     raise ValueError("Invalid OPENROUTER_API_KEY")
                 if r.status_code == 429:
-                    last_error = ValueError(f"{model_id} rate-limited (429)")
+                    last_error = ValueError(f"rate-limited (429), attempt {attempt}")
                     continue
                 if r.status_code >= 500:
-                    last_error = ValueError(f"{model_id} server error ({r.status_code})")
+                    last_error = ValueError(f"server error ({r.status_code}), attempt {attempt}")
                     continue
                 if not r.ok:
+                    # 4xx stays retryable ON PURPOSE: behind the alias each
+                    # attempt can route to a different provider, so a
+                    # context-window-overflow from one routed model isn't
+                    # necessarily fatal the way it would be for a pinned id.
                     try:
                         err_body = r.json()
                         err_msg = err_body.get("error", {}).get("message", r.text[:300])
                     except Exception:
                         err_msg = r.text[:300]
-                    last_error = ValueError(f"{model_id} error {r.status_code}: {err_msg}")
+                    last_error = ValueError(f"error {r.status_code}: {err_msg}")
                     continue
 
                 data = r.json()
                 choices = data.get("choices")
                 if not choices:
-                    last_error = ValueError(f"{model_id} returned no choices: {data}")
+                    last_error = ValueError(f"no choices in response, attempt {attempt}: {data}")
                     continue
                 finish_reason = choices[0].get("finish_reason")
-                # exactly ONE bounded growth attempt, capped -- not a loop.
-                # if this model still can't finish within the cap, it genuinely
-                # can't do this repo -- fall through to the next model instead
-                # of hammering the same wall.
+
+                # Exactly ONE bounded growth attempt, capped -- not a loop.
+                # If the model routed THIS attempt still can't finish within
+                # the cap, the next attempt may route somewhere that can.
                 if finish_reason == "length" and payload["max_tokens"] < MAX_TOKENS_CEILING:
                     payload["max_tokens"] = min(payload["max_tokens"] * 2, MAX_TOKENS_CEILING)
                     current_max_tokens = payload["max_tokens"]
@@ -169,23 +183,23 @@ def call_llm(repo_context: str, tree: list[dict], credential_files: list[str] | 
 
                 if finish_reason != "stop":
                     # still truncated after the one growth attempt, or stopped
-                    # for some other reason -- move on, don't accept a cut-off blob
-                    last_error = ValueError(f"{model_id} could not complete within budget ({finish_reason})")
+                    # for another reason -- never accept a cut-off blob.
+                    last_error = ValueError(
+                        f"could not complete within budget (finish_reason={finish_reason}), attempt {attempt}")
                     continue
                 content = choices[0].get("message", {}).get("content")
                 if not content:
-                    last_error = ValueError(f"{model_id} returned empty content")
+                    last_error = ValueError(f"empty content, attempt {attempt}")
                     continue
 
                 return content
 
-            raise ValueError(f"All OpenRouter models failed. Last error: {last_error}")
+            raise ValueError(
+                f"{OPENROUTER_MODEL} failed after {OPENROUTER_ATTEMPTS} attempts. "
+                f"Last error: {last_error}"
+            )
 
-        try:
-            return _try_all_models()
-        except ValueError:
-            time.sleep(OPENROUTER_RETRY_DELAY_SECONDS)
-            return _try_all_models()  # let this one raise if it fails again
+        return _try_free_router()
 
     # ── Pre-scan findings (Python-side, injected as ground truth) ────────────
     cred_file_note = ""

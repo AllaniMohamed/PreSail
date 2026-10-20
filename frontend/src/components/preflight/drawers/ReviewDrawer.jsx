@@ -122,7 +122,7 @@ export default function ReviewDrawer({ onSubmitted }) {
         <textarea
           id="feedback-message"
           className="feedback-form__textarea"
-          placeholder="Tell us your honest thoughts about Preflight."
+          placeholder="Tell us your honest thoughts about Presail."
           value={message}
           onChange={(event) => {
             setMessage(event.target.value);

@@ -25,7 +25,7 @@ const TIERS = [
 
 const FAQS = [
   { q: 'What exactly gets inspected?', a: 'Configuration, secrets hygiene, dependencies, build setup and runtime readiness, the things that decide whether a deploy survives contact with production. Security-critical findings are verified deterministically, not guessed.' },
-  { q: 'Does Preflight run my code?', a: 'No. It reads the repository \u2014 nothing is executed, cloned to your machine, or modified. Read-only, every time.' },
+  { q: 'Does Presail run my code?', a: 'No. It reads the repository \u2014 nothing is executed, cloned to your machine, or modified. Read-only, every time.' },
   { q: 'How long does a report take?', a: 'Around 3 minutes for a mid-sized repository. Large monorepos can take a little longer.' },
   { q: 'What counts as one credit?', a: 'One analyzed repository, one report. Re-running the same repo after fixes costs one credit, that\u2019s the point of the re-check.' },
 ];

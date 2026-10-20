@@ -13,8 +13,8 @@ export default function SiteFooter({ theme }) {
       <div className="mkt-footer-inner">
         <div className="mkt-footer-brand-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: 3 }}>
-            <img src={theme === 'dark' ? logo_white : logo} alt="" style={{ width: 22, height: 22, opacity: 0.7 }} />
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-400)' }}>PreFlight</span>
+            <img src={theme === 'dark' ? logo_white : logo} alt="" style={{ width: 22, height: 22, opacity: 0.7, scale: 1.6 }} />
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-400)' }}>PreSail</span>
           </div>
           <button
             type="button"

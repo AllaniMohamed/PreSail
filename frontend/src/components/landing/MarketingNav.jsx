@@ -26,8 +26,8 @@ export default function MarketingNav({ user, loginFunc, analyzeFunc, theme, togg
       <div className="mkt-nav">
         <div className="mkt-nav-inner">
           <Link to="/" className="mkt-logo" onClick={() => setMenuOpen(false)}>
-            <img src={theme === 'dark' ? logo_white : logo_black} alt="Preflight" />
-            <span>Pre<b>Flight</b></span>
+            <img src={theme === 'dark' ? logo_white : logo_black} alt="PreSail" />
+            <span>Pre<b>Sail</b></span>
           </Link>
           <div className="mkt-nav-mobile-controls">
             <button

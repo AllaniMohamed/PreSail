@@ -9,16 +9,16 @@
 
 const branding = {
   // ── Visible identity ──────────────────────────────────────────
-  productName: 'Preflight',
+  productName: 'Presail',
   tagline: 'Deployment Readiness Analyzer',
   reportTitle: 'Deployment Readiness Audit',
   coverSubtitle: 'Confidential Technical Assessment',
 
   // ── PDF document metadata (visible in Acrobat / Preview info) ─
-  author: 'Preflight',
+  author: 'PreSail',
   subject: 'Deployment Readiness Audit Report',
   keywords: 'deployment, readiness, docker, ci/cd',
-  creator: 'Preflight (preflight.dpdns.org)',
+  creator: 'PreSail (presail.dpdns.org)',
 
   // ── Logo paths (relative to /src/assets/) ─────────────────────
   // Import in PreflightReport.jsx via: import logo from `./assets/${branding.logoFile}`
@@ -30,7 +30,7 @@ const branding = {
 
   // ── Footer text ───────────────────────────────────────────────
   footerLeft: 'AI-generated Report',
-  footerRight: 'preflight.dpdns.org',
+  footerRight: 'presail.dpdns.org',
 };
 
 export default branding;

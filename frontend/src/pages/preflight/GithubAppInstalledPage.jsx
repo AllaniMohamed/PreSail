@@ -51,19 +51,19 @@ export default function GithubAppInstalledPage() {
       <section className="card" style={{ maxWidth: '26rem', textAlign: 'center' }}>
         <div style={{ fontSize: '2.5rem', lineHeight: 1 }}>✅</div>
         <div className="card-title" style={{ justifyContent: 'center', marginTop: '0.5rem' }}>
-          {isUpdate ? 'Preflight App updated' : 'Preflight App installed'}
+          {isUpdate ? 'Presail App updated' : 'Presail App installed'}
         </div>
         <p style={{ color: 'var(--ink-400)', fontSize: '0.95rem' }}>
           {installationId && (
             <>GitHub installation <b style={{ fontFamily: 'var(--mono)' }}>#{installationId}</b> is active.<br /></>
           )}
           Head back to the analyzer and re-run your scan — private repositories
-          are now accessible to Preflight.
+          are now accessible to Presail.
         </p>
         {closeBlocked && (
           <p style={{ color: 'var(--ink-400)', fontSize: '0.85rem', marginTop: '1rem' }}>
-            This tab didn't auto-close (it wasn't opened from Preflight).
-            You can close it manually, or <Link to="/">head back to Preflight</Link>.
+            This tab didn't auto-close (it wasn't opened from Presail).
+            You can close it manually, or <Link to="/">head back to Presail</Link>.
           </p>
         )}
       </section>

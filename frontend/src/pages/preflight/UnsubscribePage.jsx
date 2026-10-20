@@ -64,7 +64,7 @@ export default function UnsubscribePage() {
         <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
             <section className="card" style={{ maxWidth: '26rem', textAlign: 'center' }}>
                 <div className="logo" style={{ textAlign: 'center' }}>
-                    Pre<span>Flight</span>
+                    Pre<span>Sail</span>
                 </div>
 
                 {status === 'loading' ? (
@@ -93,7 +93,7 @@ export default function UnsubscribePage() {
                         </p>
                         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.25rem' }}>
                             <button onClick={() => navigate('/', { replace: true })} className="btn-analyze" style={{ textDecoration: 'none' }}>
-                                Back to Preflight
+                                Back to Presail
                             </button>
                         </div>
                     </>

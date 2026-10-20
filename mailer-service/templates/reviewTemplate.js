@@ -43,8 +43,8 @@ export function reviewTemplate({ code, name } = {}) {
         <tr>
           <td style="padding-bottom:28px;text-align:center;">
             <a href="${URLS.SITE_URL}" target="_blank" style="text-decoration:none;">
-              <img src="${URLS.LOGO_URL}" width="32" height="32" alt="Preflight" style="display:inline-block;vertical-align:middle;border:0;border-radius:6px;" />
-              <span style="display:inline-block;vertical-align:middle;margin-left:8px;font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#eef2ff;">Pre<span style="color:#0b82f9;">Flight</span></span>
+              <img src="${URLS.LOGO_URL}" width="32" height="32" alt="Presail" style="display:inline-block;vertical-align:middle;border:0;border-radius:6px;" />
+              <span style="display:inline-block;vertical-align:middle;margin-left:8px;font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#eef2ff;">Pre<span style="color:#0b82f9;">Sail</span></span>
             </a>
           </td>
         </tr>
@@ -95,7 +95,7 @@ export function reviewTemplate({ code, name } = {}) {
         <tr>
           <td style="padding-top:26px;text-align:center;">
             <p style="margin:0;font-family:'Inter',-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:#5c6a88;">
-              — The Preflight team · <a href="${URLS.SITE_URL}" style="color:#5c6a88;text-decoration:underline;">preflight.dpdns.org</a>
+              — The Presail team · <a href="${URLS.SITE_URL}" style="color:#5c6a88;text-decoration:underline;">presail.dpdns.org</a>
             </p>
           </td>
         </tr>
@@ -114,11 +114,11 @@ export function reviewTemplate({ code, name } = {}) {
     ),
     "",
     "Applies automatically once paid plans go live.",
-    "— The Preflight team",
+    "— The Presail team",
   ].join("\n");
 
   return {
-    replyTo: "Preflight Team <contact@preflight.dpdns.org>",
+    replyTo: "Presail Team <contact@presail.dpdns.org>",
     subject: "Thanks for the review — here's your referral code",
     html,
     text,
