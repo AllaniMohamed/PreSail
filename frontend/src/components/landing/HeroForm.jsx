@@ -110,7 +110,7 @@ export default function HeroForm({ runPreflight }) {
             'inset 0 1px 1px rgba(255,255,255,0.3), 0 8px 30px rgba(11,130,249,0.25)',
         }}
       >
-        Run preflight
+        Run presail
       </button>
     </form>
   );

@@ -100,7 +100,7 @@ function LimitsSection() {
             <p className="mkt-docs-p">
                 One analysis at a time per session, you can't run multiple analyses simultaneously.<br/>
                 Credits are the only quota, when the balance
-                reads zero, the tower stops answering until you top up.
+                reads zero, the crew stays in port until you top up.
             </p>
         </div>
     );

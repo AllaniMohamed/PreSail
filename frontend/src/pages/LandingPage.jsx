@@ -6,9 +6,9 @@ import HeroForm from '@/components/landing/HeroForm.jsx';
 import SAMPLE_REPORTS from '@/assets/sample_reports.js';
 
 const STEPS = [
-  { num: '01', tag: 'Flight plan', title: 'File your flight plan', body: 'Paste the repo URL. That\u2019s the whole form; no agents to install, no YAML to write, no pipeline to babysit.' },
-  { num: '02', tag: 'Walk-around', title: 'We walk the aircraft', body: 'Every config, dependency and loose panel gets a hands-on inspection; the kind a careful engineer would do, at machine speed.' },
-  { num: '03', tag: 'Clearance', title: 'Go or no-go', body: 'One score, the exact fixes ranked by blast radius, and a Dockerfile ready to board. You decide when to push the throttle.' },
+  { num: '01', tag: 'Sailing plan', title: 'Plot your course', body: 'Paste the repo URL. That\u2019s the whole form; no agents to install, no YAML to write, no pipeline to babysit.' },
+  { num: '02', tag: 'Deck check', title: 'We inspect the vessel', body: 'Every config, dependency and loose line gets a hands-on inspection; the kind a careful engineer would do, at machine speed.' },
+  { num: '03', tag: 'Ready to sail', title: 'Ready or not', body: 'One score, the exact fixes ranked by blast radius, and a Dockerfile ready to launch. You decide when to set sail.' },
 ];
 
 const RING_CIRCUMFERENCE = 282.7; // 2 * π * 45, matches the existing score ring
@@ -65,12 +65,12 @@ export default function LandingPage() {
           <div className="mkt-hero-content">
             <div className="mkt-hero-status">
               <span className="mkt-hero-dot" />
-              <span>Pre-departure · all systems</span>
+              <span>Pre-sail · all systems</span>
             </div>
-            <h1 className="mkt-h1">Nothing takes off unchecked<b>.</b></h1>
+            <h1 className="mkt-h1">Nothing sets sail unchecked<b>.</b></h1>
             <p className="mkt-hero-sub">
-              Hand us a GitHub repo. 3 minutes later you'll know whether it's cleared for the
-              runway and exactly what's holding it on the ground.
+              Hand us a GitHub repo. 3 minutes later you'll know whether it's seaworthy and
+              exactly what's keeping it in port.
             </p>
             <HeroForm runPreflight={runPreflight} />
             <div className="mkt-hero-micro">No install&nbsp;&nbsp;·&nbsp;&nbsp;Public & Private repos&nbsp;&nbsp;·&nbsp;&nbsp;Report in ~3min</div>
@@ -82,7 +82,7 @@ export default function LandingPage() {
           <div className="mkt-section-inner">
             <Reveal>
               <div className="mkt-eyebrow">How it works</div>
-              <h2 className="mkt-h2">Three calls to the tower.</h2>
+              <h2 className="mkt-h2">Three steps to open water.</h2>
             </Reveal>
             <div className="mkt-steps">
               {STEPS.map((step, i) => (
@@ -198,7 +198,7 @@ export default function LandingPage() {
         <div className="mkt-section" style={{ borderTop: '1px solid var(--ink-850)' }}>
           <Reveal style={{ width: '100%', maxWidth: 1120 }}>
             <div style={{ padding: '96px 32px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <h2 className="mkt-h2" style={{ margin: 0, fontSize: 'clamp(28px,3.4vw,42px)' }}>Wheels up in 3 minutes.</h2>
+              <h2 className="mkt-h2" style={{ margin: 0, fontSize: 'clamp(28px,3.4vw,42px)' }}>Set sail in 3 minutes.</h2>
               <p style={{ margin: '16px 0 0', fontSize: 16, color: 'var(--ink-300)' }}>Three reports on the house. No card, no install.</p>
               <div style={{ marginTop: 32, display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <button className="mkt-btn-primary" onClick={runPreflight}>Run your first check</button>
