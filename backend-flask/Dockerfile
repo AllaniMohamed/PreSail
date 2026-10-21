@@ -1,18 +1,15 @@
-FROM python:3.11-slim
+FROM python:3.11-alpine
 
 WORKDIR /app
 
-# build-essential covers packages with C extensions (e.g. some sqlite/crypto deps).
-# Drop this layer if requirements.txt turns out to be pure-Python.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+# Upgrade pip to ensure it can use modern musllinux wheels if needed.
+RUN pip install --no-cache-dir --upgrade pip
 
+# Install your pure-Python dependencies.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copies everything in backend-flask/, including preflight_beta_keys.sqlite,
-# into the image. .dockerignore keeps .venv and __pycache__ out of the build context.
+# Copy application code (including your .sqlite file).
 COPY . .
 
 EXPOSE 8080
