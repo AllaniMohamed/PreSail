@@ -138,6 +138,24 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     setIsAnalyzingContext(false);
   }
 
+  function highlightFeedbackAfterReport(){
+    if (sessionStorage.getItem('firstReportAnimatedBefore')) return;
+
+    const timers = [];
+    const btns = document.querySelectorAll('.utility-rail .icon-btn--report-finished');
+    const stagger = 1500;
+    const visibleFor = 1500;
+
+    btns.forEach((btn, index) => {
+      const delay = 500 + index * stagger;
+      timers.push(setTimeout(() => btn.classList.add('active'), delay));
+      timers.push(setTimeout(() => btn.classList.remove('active'), delay + visibleFor));
+    });
+    sessionStorage.setItem('firstReportAnimatedBefore', 'true');
+
+    return () => timers.forEach(clearTimeout);
+  };
+
   // Polls any /api/*/status/<job_id> endpoint every 5s -- shared by /scan
   // and /analyze, which both return the same 202-keep-polling / 200-done /
   // other-real-error shape. Resolves with the parsed body on success,
@@ -237,6 +255,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     setIsAnalyzingContext(false);
     if(window.matchMedia('(max-width: 640px)').matches) setShowHint(false);
     if (getCredits() != null) onCreditsUpdate?.(getCredits() - 1);
+    highlightFeedbackAfterReport();
   }
 
   async function analyze() {

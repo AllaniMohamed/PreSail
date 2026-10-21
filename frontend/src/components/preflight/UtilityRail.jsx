@@ -3,6 +3,7 @@
 // Plain buttons now, no <Link>/routing state — matches PreflightLayout's
 // activePanel state. Clicking the already-active icon closes it.
 import { FileText, StarPlus, MessageSquarePlus, CircleUserRound } from 'lucide-react';
+import { useEffect } from 'react';
 
 const DISCORD_INVITE = 'https://discord.gg/53zcKz4awr';
 
@@ -33,6 +34,24 @@ export default function UtilityRail({ activePanel, onSelect }) {
     onSelect(activePanel === key ? null : key);
   }
 
+  useEffect(() => {
+    if (sessionStorage.getItem('firstVisitAnimatedBefore')) return undefined;
+
+    const timers = [];
+    const btns = document.querySelectorAll('.utility-rail .icon-btn');
+    const stagger = 750;
+    const visibleFor = 750;
+
+    btns.forEach((btn, index) => {
+      const delay = 500 + index * stagger;
+      timers.push(setTimeout(() => btn.classList.add('active'), delay));
+      timers.push(setTimeout(() => btn.classList.remove('active'), delay + visibleFor));
+    });
+    sessionStorage.setItem('firstVisitAnimatedBefore', 'true');
+
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   return (
     <nav className="utility-rail" aria-label="Resources">
       <button
@@ -57,7 +76,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
 
       <button
         type="button"
-        className={`icon-btn${activePanel === 'feedback' ? ' icon-btn--active' : ''}`}
+        className={`icon-btn${activePanel === 'feedback' ? ' icon-btn--active' : ''} icon-btn--report-finished`}
         onClick={() => toggle('feedback')}
         aria-label="Feedback"
       >
@@ -67,7 +86,7 @@ export default function UtilityRail({ activePanel, onSelect }) {
 
       <button
         type="button"
-        className={`icon-btn${activePanel === 'review' ? ' icon-btn--active' : ''}`}
+        className={`icon-btn${activePanel === 'review' ? ' icon-btn--active' : ''} icon-btn--report-finished`}
         onClick={() => toggle('review')}
         aria-label="Review"
       >

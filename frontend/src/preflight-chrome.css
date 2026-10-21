@@ -83,7 +83,8 @@
 }
 
 .icon-btn:hover .rail-tooltip,
-.icon-btn:focus-visible .rail-tooltip {
+.icon-btn:focus-visible .rail-tooltip,
+.icon-btn.active .rail-tooltip {
   opacity: 1;
   transform: translate(0, -50%);
 }

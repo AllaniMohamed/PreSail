@@ -309,9 +309,9 @@ const CoverageBar = ({ percentage }) => (
   </View>
 );
 
-function SectionCard({ title, children, style, wrap = true }) {
+function SectionCard({ title, children, style, wrap = true, forceBreak = false }) {
   return (
-    <View style={[s.card, style]} wrap={wrap}>
+    <View style={[s.card, style]} wrap={wrap} break={forceBreak}>
       {title && <Text style={s.cardTitle}>{title}</Text>}
       {children}
     </View>
@@ -534,7 +534,7 @@ export default function PreflightReport({ data, meta = {} }) {
         </SectionCard>
 
         {/* ── 7. Dockerfile ── */}
-        <SectionCard title="Dockerfile Recommendation" style={s.full}>
+        <SectionCard title="Dockerfile Recommendation" style={s.full} forceBreak={true}>
           <Text style={s.dockerBox}>{docker}</Text>
         </SectionCard>
 
