@@ -395,7 +395,7 @@ function AnalyzePage({ onCreditsUpdate, getCredits }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `preflight-${(reportData.repo ?? 'report').replace('/', '-')}.pdf`;
+    a.download = `presail-${(reportData.repo ?? 'report').replace('/', '-')}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   }
