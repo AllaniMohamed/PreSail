@@ -190,7 +190,7 @@ public class GithubAppService {
                 return RepoAccess.withToken(token);
             }
             return RepoAccess.notAccessible(
-                    "Repository not found, or the Preflight App installation doesn't include it. "
+                    "Repository not found, or the PreSail App installation doesn't include it. "
                             + "Open the installation settings on GitHub, add this repository, then re-run.");
 
         } catch (HttpStatusCodeException | ResourceAccessException e) {

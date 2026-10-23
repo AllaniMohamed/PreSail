@@ -83,7 +83,7 @@ public class ScanController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("code", "app_install_required",
                             "error", "This repository is private (or invisible to us). "
-                                    + "Install the Preflight GitHub App to analyze it.",
+                                    + "Install the PreSail GitHub App to analyze it.",
                             "install_url", access.installUrl()));
         }
         if (access.notFound() != null) {

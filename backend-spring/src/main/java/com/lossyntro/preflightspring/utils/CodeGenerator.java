@@ -15,7 +15,7 @@ public final class CodeGenerator {
                 .substring(5,25);
         byte[] codeBytes = initStr.getBytes(StandardCharsets.UTF_8);
         String code = Base64.getEncoder().encodeToString(codeBytes);
-        return "Preflight_" + code;
+        return "Presail_" + code;
     }
 
     public static String generateUnsubscribeToken(){
