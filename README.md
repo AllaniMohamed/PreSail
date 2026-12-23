@@ -1,6 +1,6 @@
 # PreSail — Deployment Readiness Analyzer
 
-Paste a GitHub repo URL → get a structured readiness report powered by Gemma.
+Paste a GitHub repo URL → get a structured readiness report powered by Openrouter.
 
 ---
 
