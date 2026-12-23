@@ -1,4 +1,4 @@
-# Preflight — Deployment Readiness Analyzer
+# PreSail — Deployment Readiness Analyzer
 
 Paste a GitHub repo URL → get a structured readiness report powered by Gemma.
 
